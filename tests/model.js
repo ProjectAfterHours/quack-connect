@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
-import {validate, command, search, groups, sftpUri, transfer, exportBook, deviceIcon} from '../model.js';
+import {validate, command, search, groups, sftpUri, transfer, exportBook, deviceIcon, sshPeers, hasTransport, checkedSettings, showsProjectLink, loginUri, deviceGicon} from '../model.js';
 const p = {id: '2ca5761a-b01a-446e-bccb-1629b6259b50', name: 'Switch', host: 'lab.example.invalid',
     group: 'Office', user: 'demo', port: '2222', favorite: false};
 function check(v) { if (!v) throw Error('Test failed'); }
@@ -48,7 +49,6 @@ check(restored.id !== p.id && restored.certificate === cert.certificate && !rest
 check(deviceIcon(restored) === 'security-high-symbolic');
 check(transfer(saved, false, [p]).added.length === 0);
 print('Import/export tests passed');
-import {sshPeers, hasTransport} from '../model.js';
 const peers = sshPeers(`0 0 192.0.2.2:55555 192.0.2.1:2222 users:(("ssh",pid=1,fd=3))
 ESTAB 0 0 [::1]:55555 [2001:db8::1]:22 users:(("ssh",pid=2,fd=3))
 0 0 192.0.2.2:22 192.0.2.3:22 users:(("sshd",pid=3,fd=3))`);
@@ -57,13 +57,11 @@ check(!hasTransport(peers, p) && !hasTransport(peers, {host:'192.0.2.1'}));
 check(hasTransport(peers, {host:'2001:0db8::1'}));
 check(!hasTransport(sshPeers(''), {host:'192.0.2.1'}));
 print('Passive SSH transport tests passed');
-import {checkedSettings} from '../model.js';
 let blocked = false;
 try { checkedSettings({settings_schema: {has_key: () => false}}); }
 catch (e) { blocked = e.message.includes('incompatible'); }
 check(blocked);
 print('Missing schema key guard passed');
-import {showsProjectLink} from '../model.js';
 check(showsProjectLink(p));
 for (const [device, showProjectLink] of [['Router', true], ['Switch', true], ['Firewall', true], ['Server', false], ['Workstation', false]]) {
     check(showsProjectLink({...p, device}) === !showProjectLink);
@@ -75,7 +73,6 @@ let rejectedLink = false;
 try { validate({...p, showProjectLink: 'false'}); } catch { rejectedLink = true; }
 check(rejectedLink);
 print('Project link defaults and overrides passed');
-import {loginUri} from '../model.js';
 // Without GVfs (CI runners, sandboxes) sftp:// URIs become GDummyFile, whose
 // has_prefix() is always false. Use real GFiles when GVfs is present and a
 // minimal URI-based stand-in otherwise, so the guard is tested either way.
@@ -105,7 +102,6 @@ for (const invalidHome of [fileFor('file:///home'), fileFor('sftp://other.invali
     check(refused);
 }
 print('SFTP login folder tests passed');
-import {deviceGicon} from '../model.js';
 for (const device of ['Router', 'Wi-Fi']) {
     const profile = {...p, device};
     check(!showsProjectLink(profile) && showsProjectLink({...profile, showProjectLink:true}));

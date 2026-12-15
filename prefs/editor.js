@@ -4,9 +4,9 @@ import Gtk from 'gi://Gtk';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
-import {playQuack} from './alerts.js';
-import {browseWebDav, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
-import {protocolNames, protocols, isDav, filesUri, showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels, groups, read, search} from './model.js';
+import {playQuack} from '../alerts.js';
+import {browseWebDav, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
+import {protocolNames, protocols, isDav, filesUri, showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels, groups, read, search} from '../model.js';
 
 function button(label, icon, action) {
     const b = new Gtk.Button({icon_name: icon, tooltip_text: label, valign: Gtk.Align.CENTER});
@@ -16,26 +16,26 @@ function button(label, icon, action) {
 
 export function fill(window, settings) {
     checkedSettings(settings);
-    window.add_css_class('afterhours-ssh');
+    window.add_css_class('quack-connect');
     const style = new Gtk.CssProvider();
     style.load_from_string(`
-        .afterhours-ssh button, .afterhours-ssh button.destructive-action,
-        .afterhours-ssh switch, .afterhours-ssh switch slider,
-        .afterhours-ssh .boxed-list row.activatable,
-        .afterhours-ssh row.entry:focus-within { border-radius: 999px; }
-        .afterhours-ssh .boxed-list, .afterhours-ssh popover contents,
-        .afterhours-ssh .dialog { border-radius: 20px; }
-        .afterhours-ssh .quack-group { margin-top: 8px; }
-        .afterhours-ssh .quack-group > box > list > row.header, .afterhours-ssh .quack-loose {
+        .quack-connect button, .quack-connect button.destructive-action,
+        .quack-connect switch, .quack-connect switch slider,
+        .quack-connect .boxed-list row.activatable,
+        .quack-connect row.entry:focus-within { border-radius: 999px; }
+        .quack-connect .boxed-list, .quack-connect popover contents,
+        .quack-connect .dialog { border-radius: 20px; }
+        .quack-connect .quack-group { margin-top: 8px; }
+        .quack-connect .quack-group > box > list > row.header, .quack-connect .quack-loose {
             background-color: alpha(var(--accent-color), 0.12);
             border-radius: 999px;
         }
-        .afterhours-ssh .quack-group > box > list > row.header:hover {
+        .quack-connect .quack-group > box > list > row.header:hover {
             background-color: alpha(var(--accent-color), 0.2);
         }
-        .afterhours-ssh .quack-group > box > list > row.header label.title,
-        .afterhours-ssh .quack-loose label.title { font-weight: bold; }
-        .afterhours-ssh button.destructive-action.pill { padding: 8px 22px; }
+        .quack-connect .quack-group > box > list > row.header label.title,
+        .quack-connect .quack-loose label.title { font-weight: bold; }
+        .quack-connect button.destructive-action.pill { padding: 8px 22px; }
     `);
     const display = window.get_display();
     Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1);
@@ -149,7 +149,7 @@ export function fill(window, settings) {
     function edit(original = null) {
         const dialog = new Adw.Dialog({title: original ? 'Edit Connection' : 'New Connection',
             content_width: 460, content_height: 640});
-        dialog.add_css_class('afterhours-ssh');
+        dialog.add_css_class('quack-connect');
         const body = new Adw.ToolbarView();
         dialog.child = body;
         const bar = new Adw.HeaderBar();
@@ -204,7 +204,7 @@ export function fill(window, settings) {
         fields.add(type);
         let linkOverride = original?.showProjectLink;
         const link = new Adw.SwitchRow({title: 'Show project link',
-            subtitle: 'Show the chain icon to copy a mounted folder path (FUSE) for Codex or Claude Cowork.',
+            subtitle: 'Show the chain icon to copy a mounted folder path (FUSE) for use in other applications.',
             active: showsProjectLink(original ?? {})});
         fields.add(link);
         const linkChanged = link.connect('notify::active', () => {
@@ -253,7 +253,7 @@ export function fill(window, settings) {
                         dirty = true;
                         persist();
                     } catch (e) {
-                        if (!e.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED))
+                        if (!userCancelled(e))
                             report(e.message, true);
                     }
                 });
@@ -346,9 +346,7 @@ export function fill(window, settings) {
                 entries.path.text = path;
                 if (dirty) persist();
             } catch (error) {
-                if (!finished && !request.is_cancelled() &&
-                    !error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED) &&
-                    !error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.FAILED_HANDLED))
+                if (!finished && !request.is_cancelled() && !userCancelled(error))
                     report(error.message, true);
             } finally {
                 browsing = null;
@@ -422,7 +420,7 @@ export function fill(window, settings) {
             stopTimer();
             const confirm = new Adw.AlertDialog({heading: 'Delete this connection?',
                 body: 'This removes only the local shortcut. Your SSH files stay unchanged.'});
-            confirm.add_css_class('afterhours-ssh');
+            confirm.add_css_class('quack-connect');
             confirm.add_response('cancel', 'Cancel');
             confirm.add_response('delete', 'Delete');
             confirm.close_response = 'cancel';

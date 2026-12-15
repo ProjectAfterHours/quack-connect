@@ -4,10 +4,13 @@ import Gtk from 'gi://Gtk';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import {exportFull, fullFormat, prepareFull, restoreFull, snapshot} from './backup.js';
 import {importBook, exportCsv} from './csv.js';
-import {transfer, exportBook, read, filesUri, isDav} from './model.js';
+import {transfer, exportBook, read, filesUri, isDav} from '../model.js';
 
+// Gio.File is an interface implemented by several private classes, so Gio._promisify()
+// cannot patch it reliably. Wrap each async call instead.
 function call(object, method, ...args) {
     return new Promise((resolve, reject) => {
         const start = object[method + '_async'] ?? object[method];
@@ -16,6 +19,12 @@ function call(object, method, ...args) {
             catch (e) { reject(e); }
         });
     });
+}
+
+// Closing a dialog or cancelling a request is not an error to report.
+export function userCancelled(e) {
+    return e instanceof GLib.Error && (e.matches(Gtk.DialogError, Gtk.DialogError.DISMISSED) ||
+        e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED) || e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.FAILED_HANDLED));
 }
 
 function message(window, heading, body) {
@@ -29,8 +38,7 @@ export function action(title, subtitle, icon, fn) {
     row.add_prefix(new Gtk.Image({icon_name: icon}));
     row.connect('activated', () => {
         Promise.resolve().then(fn).catch(e => {
-            if (!e.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED) &&
-                !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            if (!userCancelled(e))
                 message(row, 'Could not finish', e.message);
         });
     });
@@ -161,7 +169,7 @@ export function tools(page, window, settings) {
         window.add_toast(new Adw.Toast({title: notice}));
     }
     function download(name) {
-        const dir = Gio.File.new_for_uri(import.meta.url).get_parent();
+        const dir = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent();
         const [, bytes] = dir.get_child(name).load_contents(null);
         return save(name, bytes, 'CSV saved');
     }
@@ -197,7 +205,7 @@ export function dropGroup(widget, group, settings) {
     const drop = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
     drop.connect('drop', (_target, value) => {
         const list = read(settings);
-        const item = list.find(p => 'afterhours:' + p.id === value);
+        const item = list.find(p => 'quack:' + p.id === value);
         if (!item || item.group === group) return false;
         item.group = group;
         return settings.set_string('profiles', JSON.stringify(list));
@@ -205,10 +213,9 @@ export function dropGroup(widget, group, settings) {
     widget.add_controller(drop);
 }
 
-import GObject from 'gi://GObject';
 export function draggable(row, profile) {
     const source = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
-    source.connect('prepare', () => Gdk.ContentProvider.new_for_value('afterhours:' + profile.id));
+    source.connect('prepare', () => Gdk.ContentProvider.new_for_value('quack:' + profile.id));
     row.add_controller(source);
 }
 
@@ -225,8 +232,7 @@ export async function mountFolder(window, p, settings) {
     try {
         await manageProject(window, p, settings, cancel);
     } catch (e) {
-        if (!cancel.is_cancelled() && !e.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED) &&
-            !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+        if (!cancel.is_cancelled() && !userCancelled(e))
             message(window, 'Could not manage project', e.message);
     } finally {
         if (!cancel.is_cancelled()) window.disconnect(closing);

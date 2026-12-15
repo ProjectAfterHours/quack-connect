@@ -1,9 +1,9 @@
 {
-  "uuid": "afterhours-ssh@project-afterhours",
+  "uuid": "quack-connect@projectafterhours.github.io",
   "name": "Quack Connect",
-  "description": "A searchable SSH and WebDAV address book in the GNOME panel. Select SSH keys, certificates or agent authentication. Import and export address books. Group hosts, pin favorites and launch OpenSSH in GNOME Terminal or ddterm. Browse SFTP and WebDAV folders in Nautilus.",
+  "description": "A searchable SSH, SFTP and WebDAV address book in the panel.\n\n* Open OpenSSH sessions in GNOME Terminal or ddterm with key, certificate, agent or password authentication\n* Browse SFTP and WebDAV folders in Files\n* Group connections, pin favorites and import or export CSV and JSON address books\n* Optional alert when an SSH session drops\n\nThe project link button copies the local path of a mounted remote folder to the clipboard when you choose Copy Local Path.",
   "shell-version": ["50"],
-  "version": 14,
-  "version-name": "1.5.8",
-  "settings-schema": "org.gnome.shell.extensions.afterhours-ssh"
+  "url": "https://github.com/ProjectAfterHours/quack-connect",
+  "version-name": "1.6.0",
+  "settings-schema": "org.gnome.shell.extensions.quack-connect"
 }

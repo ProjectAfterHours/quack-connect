@@ -1,12 +1,12 @@
-.afterhours-search { width: 18em; padding: 0.55em 0.85em; border-radius: 99px; }
-.afterhours-host { width: 13em; spacing: 2px; }
-.afterhours-detail { font-size: 0.87em; color: rgba(146, 161, 182, 1); }
-.afterhours-action { padding: 0.55em; border-radius: 99px; background-color: rgba(128,128,128,0.2); }
-.afterhours-action:hover, .afterhours-action:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
-.popup-menu-item.afterhours-row { border-radius: 99px; }
-.afterhours-menu .popup-menu-item { border-radius: 99px; }
-.afterhours-menu .popup-sub-menu, .afterhours-menu .popup-menu-content { border-radius: 18px; }
-.afterhours-title { spacing: 5px; }
+.quack-search { width: 18em; padding: 0.55em 0.85em; border-radius: 99px; }
+.quack-host { width: 13em; spacing: 2px; }
+.quack-detail { font-size: 0.87em; color: rgba(146, 161, 182, 1); }
+.quack-action { padding: 0.55em; border-radius: 99px; background-color: rgba(128,128,128,0.2); }
+.quack-action:hover, .quack-action:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.popup-menu-item.quack-row { border-radius: 99px; }
+.quack-menu .popup-menu-item { border-radius: 99px; }
+.quack-menu .popup-sub-menu, .quack-menu .popup-menu-content { border-radius: 18px; }
+.quack-title { spacing: 5px; }
 .quack-panel-icon { icon-size: 20px; -st-icon-style: symbolic; }
 .popup-menu-item.quack-group {
     margin-top: 6px; border-radius: 99px; font-weight: bold;
@@ -20,8 +20,8 @@
 .popup-menu-item.quack-member:rtl { padding-right: 1.6em; }
 
 /* Keep grouped rows rounded under the Shell submenu theme. */
-.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member,
-.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:hover,
-.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:focus,
-.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:active,
-.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:selected { border-radius: 99px; }
+.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member,
+.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:hover,
+.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:focus,
+.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:active,
+.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:selected { border-radius: 99px; }

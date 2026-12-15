@@ -26,7 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          zip=afterhours-ssh@project-afterhours.shell-extension.zip
+          zip=quack-connect@projectafterhours.github.io.shell-extension.zip
           sha256sum "$zip" > SHA256SUMS
           version=${GITHUB_REF_NAME#v}
           if head -n1 CHANGELOG.md | grep -qF "$version"; then

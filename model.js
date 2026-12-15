@@ -187,7 +187,7 @@ export function transfer(text, ssh, existing) {
 }
 
 export function exportBook(list) {
-    return JSON.stringify({format: list.some(isDav) ? 'quack-connect-2' : 'afterhours-1', profiles: list.map(p => {
+    return JSON.stringify({format: 'quack-connect-2', profiles: list.map(p => {
         const {name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path} = validate(p);
         return {name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path};
     })}, null, 2);

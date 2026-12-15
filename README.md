@@ -1,10 +1,10 @@
-# Quack Connect · 1.5.8
+# Quack Connect · 1.6.0
 
 <img src="quack-panel.svg" width="96" alt="Blue duck outline with a terminal prompt">
 
 **Connect. Mount. Create.** A Project After Hours extension.
 
-Quack Connect supports SSH, SFTP and WebDAV. The extension keeps the Afterhours SSH ID and reads existing profiles and backups.
+Quack Connect supports SSH, SFTP and WebDAV. Version 1.6.0 has a new extension ID. If you used 1.5.x (Afterhours SSH), see [Upgrading from 1.5.x](#upgrading-from-15x).
 
 A local connection manager for GNOME Shell 50. Select the monochrome duck icon on the top panel and choose New Connection. Give it a name and a host, IP address, or existing OpenSSH alias. Leave the user and port empty to inherit SSH defaults. Choose an existing group or type a new group name to organize entries and mark favorites to pin them above the folders.
 
@@ -28,7 +28,7 @@ Use the chain button for a project folder inside the configured collection. This
 
 In Manage Connections, open **SSH disconnect alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
 
-The optional watcher needs /usr/bin/python3 (3.8 or newer) and /usr/bin/gdbus. If unavailable, SSH launches directly. The watcher passes arguments directly to OpenSSH and forwards diagnostic output to the terminal. It checks the last 8 KiB in memory for known English interactive transport errors together with exit status 255. It adds no probes, polling or keepalives. It ignores ordinary exits, typical login failures, SFTP unmounts and sessions started elsewhere. This is a heuristic. Localized messages, multiplexed sessions and silent exits can be missed. A server closing a session can trigger an alert even if expected. Sleep signals suppress alerts until ten seconds after resume. Turn off the master switch before launching to bypass the watcher.
+The optional watcher, `session.js`, runs with `gjs`, which GNOME Shell already requires. If gjs is unavailable, SSH launches directly. The watcher passes arguments directly to OpenSSH and forwards diagnostic output to the terminal. It checks the last 8 KiB in memory for known English interactive transport errors together with exit status 255. It adds no probes, polling or keepalives. It ignores ordinary exits, typical login failures, SFTP unmounts and sessions started elsewhere. This is a heuristic. Localized messages, multiplexed sessions and silent exits can be missed. A server closing a session can trigger an alert even if expected. Sleep signals suppress alerts until ten seconds after resume. Turn off the master switch before launching to bypass the watcher.
 
 Playback requires gst-play-1.0 and an appropriate GStreamer decoder. The bundled `quack.wav` is [single quack from a duck](https://freesound.org/people/Mikes-MultiMedia/sounds/418509/) by Mikes-MultiMedia, excerpted from [ducks1.wav](https://freesound.org/people/squashy555/sounds/244329/) by squashy555. Both recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). We converted the high-quality Freesound preview to a mono 44.1 kHz WAV. A personal quack-local.mp3 in the installed extension directory takes priority and may need to be replaced after upgrades. Neither audio file is included in JSON backups.
 
@@ -36,25 +36,37 @@ Playback requires gst-play-1.0 and an appropriate GStreamer decoder. The bundled
 
 Use GNOME Shell 50, GTK 4, libadwaita, OpenSSH at /usr/bin/ssh, and GNOME Terminal or the user-installed ddterm extension. The default terminal is GNOME Terminal. The optional ddterm launcher expects the standard ddterm@amezin.github.com user extension directory.
 
-Download `afterhours-ssh@project-afterhours.shell-extension.zip` from the [latest release](https://github.com/ProjectAfterHours/quack-connect/releases/latest). Optionally download `SHA256SUMS` next to it and check the file with `sha256sum -c SHA256SUMS`. Then install it from the download folder.
+Download `quack-connect@projectafterhours.github.io.shell-extension.zip` from the [latest release](https://github.com/ProjectAfterHours/quack-connect/releases/latest). Optionally download `SHA256SUMS` next to it and check the file with `sha256sum -c SHA256SUMS`. Then install it from the download folder.
 
-    gnome-extensions install ./afterhours-ssh@project-afterhours.shell-extension.zip
+    gnome-extensions install ./quack-connect@projectafterhours.github.io.shell-extension.zip
 
-For upgrades, use `gnome-extensions install --force` with the newer zip. Log out and back in after installing or upgrading so GNOME Shell loads the new code. Then enable Quack Connect in the Extensions app, or run `gnome-extensions enable afterhours-ssh@project-afterhours`. To disable it, use the same switch.
+For upgrades, use `gnome-extensions install --force` with the newer zip. Log out and back in after installing or upgrading so GNOME Shell loads the new code. Then enable Quack Connect in the Extensions app, or run `gnome-extensions enable quack-connect@projectafterhours.github.io`. To disable it, use the same switch.
 
 To build the zip yourself from a checkout instead, run `sh build.sh` (see Development below).
 
+### Upgrading from 1.5.x
+
+Version 1.6.0 changes the extension ID from `afterhours-ssh@project-afterhours` to `quack-connect@projectafterhours.github.io` and stores settings under a new path, so it installs as a separate extension. Move your connections with a full backup:
+
+1. In the old version, open **Manage Connections**, set **Export format** to **Full JSON backup** and choose **Export address book**.
+2. Remove the old extension: `gnome-extensions uninstall afterhours-ssh@project-afterhours`.
+3. Install and enable 1.6.0 as described above, then log out and back in.
+4. In **Manage Connections**, choose **Import address book**, select the backup and confirm **Replace and Restore**.
+5. Once everything is back, optionally clear the old settings: `dconf reset -f /org/gnome/shell/extensions/afterhours-ssh/`.
+
+Mounted project folders may need to be selected again if the share is not mounted when you restore.
+
 ## Privacy and scope
 
-Connection labels, hostnames, usernames, folders and recent profile IDs are stored locally in GSettings under /org/gnome/shell/extensions/afterhours-ssh/. This is unencrypted desktop configuration. Keep credentials out of the fields. There is no telemetry or automatic host discovery. The extension passes arguments directly to the selected terminal without a shell command string. OpenSSH uses your normal configuration, including any matching proxy or command directives, key agent and host verification. Only add destinations you trust. A recent launch indicates a Terminal or Files launch was requested. Authentication may still be pending.
+Connection labels, hostnames, usernames, folders and recent profile IDs are stored locally in GSettings under /org/gnome/shell/extensions/quack-connect/. This is unencrypted desktop configuration. Keep credentials out of the fields. There is no telemetry or automatic host discovery. The extension passes arguments directly to the selected terminal without a shell command string. OpenSSH uses your normal configuration, including any matching proxy or command directives, key agent and host verification. Only add destinations you trust. A recent launch indicates a Terminal or Files launch was requested. Authentication may still be pending.
 
 Removing the extension may leave settings behind. To erase the address book and preferences deliberately, disable the extension and run the following command.
 
-    dconf reset -f /org/gnome/shell/extensions/afterhours-ssh/
+    dconf reset -f /org/gnome/shell/extensions/quack-connect/
 
 ## Development
 
-Run ./build.sh with Python 3, gjs, GLib schema tools, zip and unzip installed. It validates the schema, runs offline model tests and creates the installable archive. No user profiles are packaged. This release targets GNOME Shell 50 only.
+Run `sh build.sh` with gjs, GLib schema tools, zip and unzip installed. It validates the schema, runs the offline tests in `tests/` and creates the installable archive. Shell code lives in `extension.js`; the preferences window lives in `prefs.js` and `prefs/`; `model.js` and `alerts.js` are shared and use only GLib and Gio. No user profiles are packaged. This release targets GNOME Shell 50 only.
 
 Licensed under GPL-3.0-or-later. See LICENSE.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import GLib from 'gi://GLib';
-import {devices, labels, methods, transfer, validate} from './model.js';
+import {devices, labels, methods, transfer, validate} from '../model.js';
 
 const headers = ['Name', 'Host', 'Username', 'Port', 'Group', 'Device', 'Favorite',
     'Authentication', 'ShowProjectLink', 'IdentityFile', 'CertificateFile', 'Protocol', 'Path'];

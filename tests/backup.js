@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {exportFull, prepareFull, restoreFull, snapshot} from '../backup.js';
-import {importBook} from '../csv.js';
+import {exportFull, prepareFull, restoreFull, snapshot} from '../prefs/backup.js';
+import {importBook, exportCsv} from '../prefs/csv.js';
+import {filesUri, command, sftpUri, search, exportBook} from '../model.js';
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory') throw Error('Use an isolated settings backend');
-const s = Gio.Settings.new('org.gnome.shell.extensions.afterhours-ssh');
+const s = Gio.Settings.new('org.gnome.shell.extensions.quack-connect');
 const list = importBook(new TextDecoder().decode(GLib.file_get_contents('Quack-Test.csv')[1]), []).added;
 const path = GLib.get_user_runtime_dir() + '/gvfs/sftp:host=example.invalid/opt/test';
 function check(ok) { if (!ok) throw Error('Full backup test failed'); }
@@ -50,8 +51,6 @@ check(s.get_boolean('loss-sound'));
 restoreFull(s, snapshot(s), plan);
 check(!s.get_boolean('loss-sound'));
 print('Alert settings and legacy full backup passed');
-import {filesUri, command, sftpUri, search, exportBook} from '../model.js';
-import {exportCsv} from '../csv.js';
 const dav = {...list[0], name: 'Team WebDAV', user: 'Alice', protocol: 'davs',
     host: 'files.example.invalid', path: '/webdav/Team #1/', port: '', monitor: false};
 check(filesUri(dav) === 'davs://Alice@files.example.invalid/webdav/Team%20%231/');

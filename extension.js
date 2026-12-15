@@ -12,7 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playQuack} from './alerts.js';
 import {isDav, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport, deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri} from './model.js';
 
-export default class Afterhours extends Extension {
+export default class QuackConnect extends Extension {
     enable() {
         this.settings = checkedSettings(this.getSettings());
         this.peers = new Set();
@@ -29,8 +29,8 @@ export default class Afterhours extends Extension {
                 this.resumeAt = args.deep_unpack()[0] ? Infinity : GLib.get_monotonic_time() + 10000000;
                 this.stopFlash();
             });
-        this.lossSignal = Gio.DBus.session.signal_subscribe(null, 'org.projectafterhours.QuackConnect',
-            'Lost', '/org/projectafterhours/QuackConnect', null, Gio.DBusSignalFlags.NONE,
+        this.lossSignal = Gio.DBus.session.signal_subscribe(null, 'io.github.projectafterhours.QuackConnect',
+            'Lost', '/io/github/projectafterhours/QuackConnect', null, Gio.DBusSignalFlags.NONE,
             (_bus, _sender, _path, _iface, _signal, args) => {
                 if (args.get_type_string() === '(s)') this.connectionLost(args.deep_unpack()[0]);
             });
@@ -38,7 +38,7 @@ export default class Afterhours extends Extension {
 
     connectionLost(id) {
         const settings = this.settings;
-        if (!settings?.get_boolean('loss-alerts') || GLib.get_monotonic_time() < this.resumeAt) return;
+        if (!settings.get_boolean('loss-alerts') || GLib.get_monotonic_time() < this.resumeAt) return;
         const profile = read(settings).find(p => p.id === id);
         if (!profile) return;
         if (settings.get_boolean('loss-notify')) {
@@ -80,10 +80,10 @@ export default class Afterhours extends Extension {
         this.panelIcon = new St.Icon({gicon: duck, style_class: 'quack-panel-icon'});
         this.button.add_child(this.panelIcon);
         const menu = this.button.menu;
-        menu.actor.add_style_class_name('afterhours-menu');
+        menu.actor.add_style_class_name('quack-menu');
         const row = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
         this.entry = new St.Entry({hint_text: 'Search connections…', x_expand: true,
-            can_focus: true, style_class: 'afterhours-search'});
+            can_focus: true, style_class: 'quack-search'});
         row.add_child(this.entry);
         menu.addMenuItem(row);
         this.section = new PopupMenu.PopupMenuSection();
@@ -203,11 +203,11 @@ export default class Afterhours extends Extension {
         const host = (p, recent = false, parent = this.section) => () => {
 
             const row = new PopupMenu.PopupBaseMenuItem();
-            row.add_style_class_name('afterhours-row');
+            row.add_style_class_name('quack-row');
             if (parent !== this.section) row.add_style_class_name('quack-member');
             row.add_child(new St.Icon({gicon: deviceGicon(p), style_class: 'popup-menu-icon'}));
-            const box = new St.BoxLayout({vertical: true, style_class: 'afterhours-host'});
-            const title = new St.BoxLayout({style_class: 'afterhours-title'});
+            const box = new St.BoxLayout({vertical: true, style_class: 'quack-host'});
+            const title = new St.BoxLayout({style_class: 'quack-title'});
             if (recent || p.favorite)
                 title.add_child(new St.Icon({icon_name: recent ? 'document-open-recent-symbolic' :
                     'starred-symbolic', icon_size: 14}));
@@ -226,7 +226,7 @@ export default class Afterhours extends Extension {
                     'channel-secure-symbolic' : 'dialog-warning-symbolic', icon_size: 14,
                     accessible_name: methodName(p)}), 0);
             const detail = (p.user ? p.user + '@' : '') + p.host + (p.port ? ' · ' + p.port : '') + (p.path ?? '');
-            box.add_child(new St.Label({text: detail, style_class: 'afterhours-detail'}));
+            box.add_child(new St.Label({text: detail, style_class: 'quack-detail'}));
             box.x_expand = true;
             row.add_child(box);
             const actions = [];
@@ -241,7 +241,7 @@ export default class Afterhours extends Extension {
                         {gicon: new Gio.FileIcon({file: this.dir.get_child("project-link-symbolic.svg")})} :
                         {icon_name: icon}), style_class: 'popup-menu-icon'}),
                     y_align: Clutter.ActorAlign.CENTER, can_focus: true, track_hover: true,
-                    accessible_name: label + ' · ' + p.name, style_class: 'afterhours-action'});
+                    accessible_name: label + ' · ' + p.name, style_class: 'quack-action'});
                 action.connect('clicked', () => {
                     this.button.menu.close();
                     activate();
@@ -295,14 +295,12 @@ export default class Afterhours extends Extension {
             !GLib.file_test('/usr/bin/ssh', GLib.FileTest.IS_EXECUTABLE))
             throw Error('Terminal or OpenSSH unavailable');
         const argv = command(p, terminal);
-        const watcher = this.dir.get_child('session.py').get_path();
-        if (this.settings.get_boolean('loss-alerts') &&
-            GLib.file_test('/usr/bin/python3', GLib.FileTest.IS_EXECUTABLE) &&
-            GLib.file_test('/usr/bin/gdbus', GLib.FileTest.IS_EXECUTABLE) &&
-            GLib.file_test(watcher, GLib.FileTest.IS_REGULAR))
-            return [terminal, '--', '/usr/bin/python3', '-I', watcher,
-                Gio.DBus.session.get_unique_name(), p.id, ...argv.slice(3)];
-        return argv;
+        const gjs = GLib.find_program_in_path('gjs');
+        if (!this.settings.get_boolean('loss-alerts') || !gjs)
+            return argv;
+        // argv is [terminal, '--', '/usr/bin/ssh', ...ssh arguments]; session.js runs ssh itself.
+        const watcher = this.dir.get_child('session.js').get_path();
+        return [terminal, '--', gjs, '-m', watcher, Gio.DBus.session.get_unique_name(), p.id, ...argv.slice(3)];
     }
 
     async launch(p, files = false) {
@@ -353,7 +351,7 @@ export default class Afterhours extends Extension {
                         '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1', 'ShowFolders',
                         new GLib.Variant('(ass)', [[loginUri(mount)], '']), null, Gio.DBusCallFlags.NONE, 10000, request);
                 } catch (e) {
-                    if (request.is_cancelled() || e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+                    if (request.is_cancelled() || (e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))) return;
                     Main.notify('Quack Connect', 'Could not open the SFTP login folder. ' + e.message);
                     return;
                 } finally {
@@ -374,9 +372,8 @@ export default class Afterhours extends Extension {
     }
 
     disable() {
-        if (!this.settings) return;
-        if (this.lossSignal) Gio.DBus.session.signal_unsubscribe(this.lossSignal);
-        if (this.sleepSignal) Gio.DBus.system.signal_unsubscribe(this.sleepSignal);
+        Gio.DBus.session.signal_unsubscribe(this.lossSignal);
+        Gio.DBus.system.signal_unsubscribe(this.sleepSignal);
         this.lossSignal = this.sleepSignal = 0;
         this.stopFlash();
         this.panelIcon = null;

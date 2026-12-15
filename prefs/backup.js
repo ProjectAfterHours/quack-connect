@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {alertDefaults} from './alerts.js';
-import {exportBook, read, transfer, isDav} from './model.js';
+import {alertDefaults} from '../alerts.js';
+import {exportBook, read, transfer, isDav} from '../model.js';
 
 export const fullFormat = 'quack-connect-full-1';
 const keys = ['profiles', 'recent', 'project-paths', 'remember', 'ddterm', 'position', ...Object.keys(alertDefaults)];
@@ -61,7 +61,7 @@ export function prepareFull(data) {
             requireValid(p[field] === undefined || (typeof p[field] === 'string' && !p[field].includes('\0')));
     }
     // Reuse the portable profile allowlist and validation. Never trust IDs from disk.
-    const {added, skipped} = transfer(JSON.stringify({format: 'afterhours-1', profiles: data.profiles}), false, []);
+    const {added, skipped} = transfer(JSON.stringify({format: 'quack-connect-2', profiles: data.profiles}), false, []);
     requireValid(!skipped);
     const paths = {};
     added.forEach((profile, i) => {

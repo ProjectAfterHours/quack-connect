@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import GLib from 'gi://GLib';
-import {importBook, exportCsv} from '../csv.js';
+import {importBook, exportCsv} from '../prefs/csv.js';
 function check(ok) { if (!ok) throw Error('CSV check failed'); }
 const file = name => new TextDecoder().decode(GLib.file_get_contents(name)[1]);
 const demo = importBook(file('Quack-Test.csv'), []);

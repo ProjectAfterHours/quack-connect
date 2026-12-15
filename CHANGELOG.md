@@ -1,27 +1,34 @@
-# Quack Connect 1.5.8 — SSH and SFTP milestone
+# Quack Connect 1.6.0 — Quack Connect identity
 
-Quack Connect puts an SSH address book in the GNOME Shell 50 panel. Search for a host, open a terminal, browse remote files, or copy a mounted project path for your editor.
+Quack Connect puts an SSH, SFTP and WebDAV address book in the GNOME Shell 50 panel. Search for a host, open a terminal, browse remote files, or copy a mounted project path for another application.
 
 ![Quack Connect panel with sample connections](docs/panel.png)
 
-## Highlights
+## Breaking change: new extension ID
 
-- Import CSV inventories with line-numbered validation and duplicate detection. Export as CSV by default or choose JSON backup. Download a [blank template](Quack-Template.csv) or [sample inventory](Quack-Test.csv).
+1.6.0 drops the old Afterhours SSH identity in preparation for extensions.gnome.org.
 
-- Use **Show project link** in New or Edit Connection to choose which devices show the chain icon. Routers, switches and firewalls hide it by default.
+- Extension ID: `afterhours-ssh@project-afterhours` → `quack-connect@projectafterhours.github.io`
+- Settings: `/org/gnome/shell/extensions/afterhours-ssh/` → `/org/gnome/shell/extensions/quack-connect/`
 
-- Organize connections with favorites, collapsible groups, recent launches and device icons. Import literal OpenSSH aliases or transfer profiles through JSON.
-- Choose OpenSSH defaults, password, SSH agent, identity file or user certificate for terminal sessions.
-- Browse SFTP in Nautilus or use the chain link to select a remote folder and copy its GVfs path. Version 1.5.6 opens the picker on the selected server and keeps navigation on that mount.
-- Optionally show established SSH sockets for numeric addresses without sending probes.
+The new version installs as a separate extension and starts with an empty address book. Before upgrading, export a **Full JSON backup** from the old version, then follow [Upgrading from 1.5.x](README.md#upgrading-from-15x). Address books and full backups made by any earlier version still import.
+
+## Changes
+
+- The SSH disconnect watcher is now written in GJS (`session.js`) and sends its alert directly over D-Bus. Python and `gdbus` are no longer needed.
+- Preferences-only modules moved to `prefs/`. The package no longer includes the README or unused artwork.
+- JSON exports always use the `quack-connect-2` format.
+- The metadata declares clipboard use and links to this repository.
+- Grouped panel rows keep their rounded shape under the Shell submenu theme.
+- Tests no longer need GVfs, so the GitHub build check runs on standard runners. Version tags publish the extension zip as a GitHub Release.
 
 ## Installation
 
-Download the file ending in `.shell-extension.zip` and follow the [installation instructions](README.md#requirements-and-installation). The original Afterhours SSH identifier keeps upgrades compatible with existing profiles. GNOME extension version 14 corresponds to Quack Connect 1.5.8.
+Download the file ending in `.shell-extension.zip` and follow the [installation instructions](README.md#requirements-and-installation).
 
 ## Limitations
 
-- Only GNOME Shell 50 is targeted. Mounting requires SFTP, GVfs and its FUSE bridge. Files uses its own authentication settings. Use an SSH alias for shared settings.
+- Only GNOME Shell 50 is targeted. Mounting requires SFTP or WebDAV, GVfs and its FUSE bridge. Files uses its own authentication settings. Use an SSH alias for shared settings.
 - The local path lasts only while mounted. Apps may need separate access. Selecting a folder does not limit the remote account's permissions. Unmount disconnects the whole share.
 - A socket badge cannot confirm authentication or tunnel health. No badge means no confirmed match.
 - Address books contain private connection details. Keep exports out of public repositories and issue reports.

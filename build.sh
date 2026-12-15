@@ -1,15 +1,21 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+uuid=$(sed -n 's/^ *"uuid": "\(.*\)",$/\1/p' metadata.json)
 glib-compile-schemas --strict --dry-run schemas
 gjs -m tests/model.js
 gjs -m tests/csv.js
-python3 -I tests/session.py
-out="$(pwd)/afterhours-ssh@project-afterhours.shell-extension.zip"
+gjs -m tests/session.js
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 glib-compile-schemas --targetdir="$temp" schemas
 GSETTINGS_SCHEMA_DIR="$temp" GSETTINGS_BACKEND=memory gjs -m tests/backup.js
-zip -q "$temp/package.zip" metadata.json extension.js model.js prefs.js editor.js extras.js backup.js alerts.js session.py quack.wav csv.js Quack-Template.csv Quack-Test.csv stylesheet.css device-computer-symbolic.svg device-router-symbolic.svg device-wifi-symbolic.svg project-link-symbolic.svg quack-panel-symbolic.svg quack-panel.svg schemas/*.xml LICENSE README.md
-mv "$temp/package.zip" "$out"
-unzip -tq "$out"
+# Runtime files only. The schema ships as XML; GNOME Shell compiles it on install.
+zip -q "$temp/package.zip" metadata.json extension.js model.js alerts.js session.js prefs.js \
+    prefs/editor.js prefs/extras.js prefs/backup.js prefs/csv.js \
+    stylesheet.css quack.wav Quack-Template.csv Quack-Test.csv \
+    quack-panel-symbolic.svg project-link-symbolic.svg \
+    device-computer-symbolic.svg device-router-symbolic.svg device-wifi-symbolic.svg \
+    schemas/*.gschema.xml LICENSE
+mv "$temp/package.zip" "$uuid.shell-extension.zip"
+unzip -tq "$uuid.shell-extension.zip"
