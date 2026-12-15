@@ -24,8 +24,10 @@ export function isConnectionLoss(status, stderrTail) {
 
 // Runs argv with the terminal's stdin and stdout, copies its stderr to output
 // and returns the exit status and the last 8 KiB of stderr.
+// GSubprocess connects stdin to /dev/null unless asked to inherit it; OpenSSH
+// then refuses to allocate a remote terminal.
 export function run(argv, output) {
-    const child = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDERR_PIPE);
+    const child = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDIN_INHERIT | Gio.SubprocessFlags.STDERR_PIPE);
     const stderr = child.get_stderr_pipe();
     let tail = new Uint8Array();
     for (;;) {

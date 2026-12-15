@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import {isConnectionLoss, run} from '../session.js';
 
 function check(ok, what) {
@@ -7,9 +8,9 @@ function check(ok, what) {
         throw Error(`Session test failed: ${what}`);
 }
 
-function fakeSsh(message, status) {
+function fakeSsh(message, status, argv = ['/bin/sh', '-c', 'printf %s "$1" >&2; exit "$2"', 'sh', message, String(status)]) {
     const output = Gio.MemoryOutputStream.new_resizable();
-    const result = run(['/bin/sh', '-c', 'printf %s "$1" >&2; exit "$2"', 'sh', message, String(status)], output);
+    const result = run(argv, output);
     output.close(null);
     return [...result, new TextDecoder().decode(output.steal_as_bytes().toArray())];
 }
@@ -32,6 +33,13 @@ for (const [message, status, lost] of [
 
 const [, longTail] = fakeSsh(`${'x'.repeat(20000)}\nConnection to demo closed by remote host.\n`, 255);
 check(longTail.length === 8192 && isConnectionLoss(255, longTail), 'only the last 8 KiB is kept');
+
+// OpenSSH needs the terminal as stdin to allocate a remote terminal.
+// build.sh runs this test with a pipe on stdin so the check is meaningful.
+const parentStdin = GLib.file_read_link('/proc/self/fd/0');
+check(parentStdin !== '/dev/null', 'test must run with a real stdin (see build.sh)');
+const [, childStdin] = fakeSsh('', 0, ['/bin/sh', '-c', 'readlink /proc/self/fd/0 >&2']);
+check(childStdin.trim() === parentStdin, `ssh inherits stdin (got ${childStdin.trim()}, want ${parentStdin})`);
 
 const [killed] = run(['/bin/sh', '-c', 'kill -TERM $$'], Gio.MemoryOutputStream.new_resizable());
 check(killed === 143, 'signal exit status');

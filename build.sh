@@ -5,7 +5,8 @@ uuid=$(sed -n 's/^ *"uuid": "\(.*\)",$/\1/p' metadata.json)
 glib-compile-schemas --strict --dry-run schemas
 gjs -m tests/model.js
 gjs -m tests/csv.js
-gjs -m tests/session.js
+# A pipe on stdin lets the test check that ssh inherits it.
+echo | gjs -m tests/session.js
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 glib-compile-schemas --targetdir="$temp" schemas
