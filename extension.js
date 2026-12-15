@@ -277,9 +277,11 @@ export default class QuackConnect extends Extension {
             for (const p of recent) items.push(host(p, true));
             for (const [name, members] of groups(sorted)) items.push(() => {
                 const group = new PopupMenu.PopupSubMenuMenuItem(name, true);
-                // A submenu is its own St.ScrollView and would swallow wheel events, so the
-                // connection list could not scroll while the pointer is over an open group.
+                // A submenu is its own St.ScrollView. The connection list already scrolls, so keep
+                // the group from scrolling on its own: it would swallow wheel events, and on short
+                // screens GNOME's scrolled mode shrinks it to nothing inside the list.
                 group.menu.actor.enable_mouse_scrolling = false;
+                group.menu._needsScrollbar = () => false;
                 group.icon.icon_name = 'folder-symbolic';
                 group.add_style_class_name('quack-group');
                 group.icon.add_style_class_name('quack-folder');
