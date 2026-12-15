@@ -277,6 +277,9 @@ export default class QuackConnect extends Extension {
             for (const p of recent) items.push(host(p, true));
             for (const [name, members] of groups(sorted)) items.push(() => {
                 const group = new PopupMenu.PopupSubMenuMenuItem(name, true);
+                // A submenu is its own St.ScrollView and would swallow wheel events, so the
+                // connection list could not scroll while the pointer is over an open group.
+                group.menu.actor.enable_mouse_scrolling = false;
                 group.icon.icon_name = 'folder-symbolic';
                 group.add_style_class_name('quack-group');
                 group.icon.add_style_class_name('quack-folder');
