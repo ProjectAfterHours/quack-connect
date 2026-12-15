@@ -22,6 +22,14 @@ The new version installs as a separate extension and starts with an empty addres
 - Grouped panel rows keep their rounded shape under the Shell submenu theme.
 - Tests no longer need GVfs, so the GitHub build check runs on standard runners. Version tags publish the extension zip as a GitHub Release.
 
+## New and improved
+
+- **Eject button:** while an SFTP or WebDAV connection is mounted, its panel row shows an eject button, like Files.
+- **Project folders:** the chooser starts at the connection's path and can go up to the top of the share. Unmounting keeps the selected project folder, so the chain link returns to it after remounting.
+- **ddterm:** SSH launches work when ddterm is not already running (ddterm 64.1 otherwise crashes on a cold start with a command), and tabs are titled `SSH · <connection name>`.
+- Manage Connections uses Quack's own chain icon instead of the icon theme's link icon.
+- README: troubleshooting for repeated WebDAV sign-in prompts, including username case and applications that restore old tabs.
+
 ## Installation
 
 Download the file ending in `.shell-extension.zip` and follow the [installation instructions](README.md#requirements-and-installation).
