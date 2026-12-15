@@ -416,7 +416,6 @@ async function manageProject(window, p, settings, cancel) {
             confirm.set_response_appearance('unmount', Adw.ResponseAppearance.DESTRUCTIVE);
             if (await call(confirm, 'choose', window, cancel) !== 'unmount') return;
             await call(mount, 'unmount_with_operation', Gio.MountUnmountFlags.NONE, operation(), cancel);
-            rememberProject(settings, p.id, null);
             window.add_toast(new Adw.Toast({title: label + ' share unmounted'}));
             return;
         }

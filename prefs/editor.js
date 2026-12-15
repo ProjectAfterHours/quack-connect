@@ -8,10 +8,18 @@ import {playQuack} from '../alerts.js';
 import {browseWebDav, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
 import {protocolNames, protocols, isDav, filesUri, showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels, groups, read, search} from '../model.js';
 
+// icon is a themed icon name or a Gio.Icon.
 function button(label, icon, action) {
-    const b = new Gtk.Button({icon_name: icon, tooltip_text: label, valign: Gtk.Align.CENTER});
+    const b = new Gtk.Button({tooltip_text: label, valign: Gtk.Align.CENTER, css_classes: ['image-button']});
+    b.child = new Gtk.Image(typeof icon === 'string' ? {icon_name: icon} : {gicon: icon});
     b.connect('clicked', action);
     return b;
+}
+
+// The panel menu uses the same bundled icon.
+function projectLinkIcon() {
+    const dir = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent();
+    return new Gio.FileIcon({file: dir.get_child('project-link-symbolic.svg')});
 }
 
 export function fill(window, settings) {
@@ -115,7 +123,7 @@ export function fill(window, settings) {
             row.add_prefix(new Gtk.Image({gicon: deviceGicon(p)}));
             if (p.favorite) row.add_suffix(new Gtk.Image({icon_name: 'starred-symbolic'}));
             if (showsProjectLink(p))
-                row.add_suffix(button('Mount or manage project', 'insert-link-symbolic', () => mountFolder(window, p, settings)));
+                row.add_suffix(button('Mount or manage project', projectLinkIcon(), () => mountFolder(window, p, settings)));
             row.add_suffix(button('Edit connection', 'document-edit-symbolic', () => edit(p)));
             row.connect('activated', () => edit(p));
             return row;
