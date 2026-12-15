@@ -372,25 +372,25 @@ export async function browseWebDav(window, profile, cancel) {
 async function manageProject(window, p, settings, cancel) {
     const label = isDav(p) ? 'WebDAV' : 'SFTP';
     const {mount, current, operation} = await ensureMount(window, Gio.File.new_for_uri(filesUri(p)), cancel);
-    // Limit the chooser to the configured collection even on a broader mount.
+    // Start at the connection's folder; the chooser can go up to the top of the share.
     const remote = isDav(p) ? Gio.File.new_for_uri(filesUri(p)) : mount.get_root();
     const mountBase = mount.get_root().get_path();
     const base = remote.get_path();
     if (!belongs(base, mountBase) || !base?.startsWith(GLib.get_user_runtime_dir() + '/gvfs/'))
         throw Error('No local GVfs path is available. Check that gvfs-fuse is installed and running.');
     let path = settings.get_value('project-paths').deep_unpack()[p.id];
-    // A saved project can be a sibling of the new browsing default on the same mount.
+    // A saved project can be anywhere on the same mount.
     if (!belongs(path, mountBase)) path = null;
     const resolve = value => value === mountBase ? mount.get_root() :
         mount.get_root().resolve_relative_path(value.slice(mountBase.length + 1));
-    let start = path && belongs(path, base) ? resolve(path) : remote;
+    let start = path ? resolve(path) : remote;
     while (!cancel.is_cancelled()) {
         if (!path) {
-            const folder = await chooseFolder(window, p, remote, start, cancel);
+            const folder = await chooseFolder(window, p, mount.get_root(), start, cancel);
             if (!folder || cancel.is_cancelled()) return;
             if ((await current()).get_root().get_path() !== mountBase) throw Error('The remote mount changed. Try again.');
             path = folder.get_path();
-            if (!belongs(path, base)) throw Error('Choose a folder on this share.');
+            if (!belongs(path, mountBase)) throw Error('Choose a folder on this share.');
             rememberProject(settings, p.id, path);
         }
         const dialog = new Adw.AlertDialog({heading: label + ' project', body_use_markup: false,
@@ -403,7 +403,7 @@ async function manageProject(window, p, settings, cancel) {
         const result = await call(dialog, 'choose', window, cancel);
         if (result === 'close') return;
         if (result === 'change') {
-            start = belongs(path, base) ? resolve(path) : remote;
+            start = resolve(path);
             path = null;
             continue;
         }

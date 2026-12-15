@@ -22,7 +22,7 @@ In New or Edit Connection, enter a starting path such as `/webdav/` and select *
 
 Select a WebDAV row or its folder button to open the configured directory in GNOME Files. The lock indicates an HTTPS profile. GNOME handles certificate warnings, sign-in and available password storage options. Verify an unfamiliar certificate with the administrator before accepting it. The extension does not bypass certificate checks or store a WebDAV password. SSH terminal actions and disconnect alerts apply only to SSH profiles.
 
-Use the chain button for a project folder inside the configured collection. This requires the GVfs WebDAV backend and FUSE support. Unmounting affects the entire mount. Sign-in can be shared with other Files windows through GVfs.
+Use the chain button to choose a project folder. The chooser starts at the configured path and can go up to the top of the mounted share. This requires the GVfs WebDAV backend and FUSE support. Unmounting affects the entire mount. Sign-in can be shared with other Files windows through GVfs.
 
 ### Troubleshooting repeated WebDAV sign-in prompts
 
@@ -137,7 +137,7 @@ Enable **Show existing SSH transport** on a numeric IP profile. When you open th
 
 In New Connection or Edit Connection, **Show project link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
 
-The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Manage Connections. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share and keeps the selected project folder for next time.
+The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Manage Connections. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The up arrow goes as far as the top of the share, so the project folder does not have to be inside the connection's path. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share and keeps the selected project folder for next time.
 
 While a connection is mounted, its row in the panel menu also shows an eject button. It unmounts the share like ejecting in Files, without a separate confirmation; GNOME still warns if an application is using the share. The selected project folder is kept.
 
