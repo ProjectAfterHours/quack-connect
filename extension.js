@@ -359,8 +359,30 @@ export default class QuackConnect extends Extension {
                 }
                 if (this.settings !== settings) return;
             } else {
-                GLib.spawn_async(GLib.get_home_dir(), this.terminalCommand(p), null,
-                    GLib.SpawnFlags.SEARCH_PATH, null);
+                const settings = this.settings;
+                const argv = this.terminalCommand(p);
+                if (settings.get_boolean('ddterm')) {
+                    // ddterm 64 crashes ("notebook is null") when asked to run a command before
+                    // its window exists, and still exits successfully. Show the window first.
+                    const request = new Gio.Cancellable();
+                    this.terminalRequest = request;
+                    try {
+                        const show = Gio.Subprocess.new([argv[0]], Gio.SubprocessFlags.NONE);
+                        await new Promise((resolve, reject) => {
+                            show.wait_check_async(request, (proc, result) => {
+                                try { resolve(proc.wait_check_finish(result)); }
+                                catch (e) { reject(e); }
+                            });
+                        });
+                    } catch (e) {
+                        if (request.is_cancelled()) return;
+                        throw e;
+                    } finally {
+                        if (this.terminalRequest === request) this.terminalRequest = null;
+                    }
+                    if (this.settings !== settings) return;
+                }
+                GLib.spawn_async(GLib.get_home_dir(), argv, null, GLib.SpawnFlags.SEARCH_PATH, null);
             }
             if (this.settings.get_boolean('remember'))
                 this.settings.set_strv('recent', [p.id, ...this.settings.get_strv('recent')
@@ -379,6 +401,8 @@ export default class QuackConnect extends Extension {
         this.panelIcon = null;
         this.fileRequest?.cancel();
         this.fileRequest = null;
+        this.terminalRequest?.cancel();
+        this.terminalRequest = null;
         this.filePrompt?.close();
         this.filePrompt = null;
         this.pendingPrefs?.cancel();
