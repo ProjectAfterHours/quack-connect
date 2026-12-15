@@ -25,3 +25,6 @@
 .quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:focus,
 .quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:active,
 .quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:selected { border-radius: 99px; }
+
+/* About eight connection rows; longer lists scroll. */
+.quack-scroll { max-height: 26em; }

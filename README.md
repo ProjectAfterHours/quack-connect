@@ -12,7 +12,7 @@ New and Edit save valid changes automatically after a half-second pause or on cl
 
 Expand groups with their chevrons in the panel or Manage Connections. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. Terminal remains available on devices without SFTP.
 
-Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Manage Connections lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
+All connections appear in one list that scrolls once it is longer than about eight rows. Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Manage Connections lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
 
 ## WebDAV
 

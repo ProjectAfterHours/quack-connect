@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ShellMountOperation} from 'resource:///org/gnome/shell/ui/shellMountOperation.js';
+import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -91,6 +92,12 @@ export default class QuackConnect extends Extension {
         menu.addMenuItem(row);
         this.section = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.section);
+        // List every connection in a scrolling area, like GNOME's notification list. The section
+        // stays registered with the menu, so activating a row still closes it.
+        menu.box.remove_child(this.section.actor);
+        this.scroll = new St.ScrollView({overlay_scrollbars: true, style_class: 'quack-scroll', child: this.section.actor});
+        this.scroll._delegate = this.section;
+        menu.box.insert_child_above(this.scroll, row);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('New Connection…', () => this.preferences(true), 'list-add-symbolic');
         menu.addAction('Manage Connections…', () => this.preferences(), 'emblem-system-symbolic');
@@ -188,16 +195,9 @@ export default class QuackConnect extends Extension {
         }
     }
 
-    navigate(title, icon, callback) {
-        const item = new PopupMenu.PopupBaseMenuItem();
-        item.add_child(new St.Icon({icon_name: icon, style_class: 'popup-menu-icon'}));
-        item.add_child(new St.Label({text: title}));
-        item.activate = callback;
-        this.section.addMenuItem(item);
-    }
-
-    render(page = 0) {
+    render() {
         this.section.removeAll();
+        this.scroll.vadjustment.value = 0;
         this.onlyMatch = null;
         let list;
         try {
@@ -261,6 +261,7 @@ export default class QuackConnect extends Extension {
                 row.add_child(action);
             }
             row.connect('activate', () => this.launch(p));
+            row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scroll, row));
             parent.addMenuItem(row);
         };
         if (q) {
@@ -292,10 +293,7 @@ export default class QuackConnect extends Extension {
                 'Add your first connection below', {reactive: false, can_focus: false});
             this.section.addMenuItem(msg);
         }
-        if (page) this.navigate('Previous', 'go-up-symbolic', () => this.render(page - 1));
-        for (const add of items.slice(page * 6, page * 6 + 6)) add();
-        if (items.length > (page + 1) * 6)
-            this.navigate('More connections', 'go-down-symbolic', () => this.render(page + 1));
+        for (const add of items) add();
     }
 
     terminalCommand(p) {
@@ -451,6 +449,6 @@ export default class QuackConnect extends Extension {
         this.peers.clear();
         this.settings.disconnect(this.positionChanged);
         this.button.destroy();
-        this.settings = this.button = this.entry = this.section = this.onlyMatch = null;
+        this.settings = this.button = this.entry = this.section = this.scroll = this.onlyMatch = null;
     }
 }
