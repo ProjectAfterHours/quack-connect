@@ -24,6 +24,19 @@ Select a WebDAV row or its folder button to open the configured directory in GNO
 
 Use the chain button for a project folder inside the configured collection. This requires the GVfs WebDAV backend and FUSE support. Unmounting affects the entire mount. Sign-in can be shared with other Files windows through GVfs.
 
+### Troubleshooting repeated WebDAV sign-in prompts
+
+Once you sign in, other applications reuse the mount without asking again, even if you chose **Forget password immediately**. GVfs shares a mount only when the address matches exactly, including the username and its capitalisation: `davs://alice@host/…`, `davs://Alice@host/…` and `davs://host/…` count as three different accounts. An application that opens a file through a different form of the address starts a new connection, which asks for the certificate and password again.
+
+This usually happens after you change a connection's username or retry with a different one:
+
+- Files keeps running in the background and may still hold windows on the old address. Quit it completely with `nautilus -q`, then open the connection again from the panel.
+- Applications that restore their previous session, such as Text Editor, reopen files using the address they were first given. Close those tabs, or turn off session restore (`gsettings set org.gnome.TextEditor restore-session false`).
+
+A self-signed server certificate is accepted per mount, so expect the certificate prompt again after unmounting or logging out. To avoid it, have the server use a certificate your system trusts.
+
+Usernames are case-sensitive on most servers. To check credentials without Quack Connect or Files involved, run `curl -k -u USERNAME -o /dev/null -w "%{http_code}\n" -X PROPFIND -H "Depth: 0" https://HOST/PATH/`. `207` means the sign-in works and `401` means it was rejected.
+
 ## SSH disconnect alerts
 
 In Manage Connections, open **SSH disconnect alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
