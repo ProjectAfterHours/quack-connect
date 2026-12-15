@@ -76,14 +76,30 @@ try { validate({...p, showProjectLink: 'false'}); } catch { rejectedLink = true;
 check(rejectedLink);
 print('Project link defaults and overrides passed');
 import {loginUri} from '../model.js';
-const remoteRoot = Gio.File.new_for_uri(sftpUri(p));
+// Without GVfs (CI runners, sandboxes) sftp:// URIs become GDummyFile, whose
+// has_prefix() is always false. Use real GFiles when GVfs is present and a
+// minimal URI-based stand-in otherwise, so the guard is tested either way.
+class UriFile {
+    constructor(uri) { this.uri = uri; }
+    get_uri() { return this.uri; }
+    get_uri_scheme() { return this.uri.split(':')[0]; }
+    equal(other) { return other.get_uri() === this.uri; }
+    has_prefix(other) {
+        const base = other.get_uri().replace(/\/?$/, '/');
+        return this.uri !== other.get_uri() && this.uri.startsWith(base);
+    }
+    resolve_relative_path(path) { return new UriFile(this.uri.replace(/\/?$/, '/') + path); }
+}
+const gvfs = Gio.Vfs.get_default().get_supported_uri_schemes().includes('sftp');
+const fileFor = uri => gvfs ? Gio.File.new_for_uri(uri) : new UriFile(uri);
+const remoteRoot = fileFor(sftpUri(p));
 const login = location => loginUri({get_root: () => remoteRoot, get_default_location: () => location});
 for (const dir of ['root', 'home/demo', 'srv/custom']) {
     const home = remoteRoot.resolve_relative_path(dir);
     check(login(home) === home.get_uri());
 }
 check(login(remoteRoot) === remoteRoot.get_uri());
-for (const invalidHome of [Gio.File.new_for_path('/home'), Gio.File.new_for_uri('sftp://other.invalid/')]) {
+for (const invalidHome of [fileFor('file:///home'), fileFor('sftp://other.invalid/')]) {
     let refused = false;
     try { login(invalidHome); } catch { refused = true; }
     check(refused);
