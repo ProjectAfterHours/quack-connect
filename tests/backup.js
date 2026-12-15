@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {exportFull, prepareFull, restoreFull, snapshot} from '../prefs/backup.js';
 import {importBook, exportCsv} from '../prefs/csv.js';
-import {filesUri, command, sftpUri, search, exportBook} from '../model.js';
+import {filesUri, command, sftpUri, search, exportBook, methodName, isEncrypted, defaultPort} from '../model.js';
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory') throw Error('Use an isolated settings backend');
 const s = Gio.Settings.new('org.gnome.shell.extensions.quack-connect');
 const list = importBook(new TextDecoder().decode(GLib.file_get_contents('Quack-Test.csv')[1]), []).added;
@@ -58,7 +58,7 @@ check(filesUri({...dav, protocol: 'dav', user: 'a@b', host: '::1', port: '8080',
 check(search([dav], 'webdav team').length === 1);
 rejects(() => command(dav, 'terminal'));
 rejects(() => sftpUri(dav));
-for (const change of [{host:'https://bad'}, {path:'../'}, {path:'/a/../b'}, {protocol:'ftp'},
+for (const change of [{host:'https://bad'}, {path:'../'}, {path:'/a/../b'}, {protocol:'gopher'},
     {user:'a:password'}, {auth:'key'}, {monitor:true}]) rejects(() => filesUri({...dav,...change}));
 for (const text of [exportCsv([dav]), exportBook([dav])]) {
     const result = importBook(text, []);
@@ -77,3 +77,37 @@ check(parsed.paths[parsed.profiles[0].id] === folder);
 restoreFull(s, snapshot(s), parsed);
 check(exportFull(s) === full);
 print('WebDAV URI, SSH isolation, legacy CSV and WebDAV backup tests passed');
+
+const ftp = {...list[0], name: 'Team FTP', user: 'quackftp', protocol: 'ftps',
+    host: 'ftp.example.invalid', path: '/Projects/demo/', port: '', monitor: false};
+check(filesUri(ftp) === 'ftps://quackftp@ftp.example.invalid/Projects/demo/');
+check(filesUri({...ftp, protocol: 'ftpis', port: '990'}) === 'ftpis://quackftp@ftp.example.invalid:990/Projects/demo/');
+check(filesUri({...ftp, protocol: 'ftp', user: '', host: '2001:db8::1', path: '/'}) === 'ftp://[2001:db8::1]/');
+check(methodName(ftp) === 'FTPS (explicit TLS)' && methodName({protocol: 'ftp'}) === 'FTP');
+check(isEncrypted(ftp) && isEncrypted({protocol: 'ftpis'}) && !isEncrypted({protocol: 'ftp'}) && !isEncrypted({protocol: 'dav'}));
+check(defaultPort(ftp) === '21' && defaultPort({protocol: 'ftpis'}) === '990' && defaultPort({}) === '22');
+check(search([ftp], 'ftps team').length === 1);
+rejects(() => command(ftp, 'terminal'));
+rejects(() => sftpUri(ftp));
+for (const change of [{path: 'relative'}, {path: '/a/../b'}, {user: 'a:pw'}, {auth: 'key'}, {monitor: true}, {protocol: 'ftpx'}])
+    rejects(() => filesUri({...ftp, ...change}));
+for (const protocol of ['ftp', 'ftps', 'ftpis']) {
+    const profile = {...ftp, protocol};
+    for (const text of [exportCsv([profile]), exportBook([profile])]) {
+        const result = importBook(text, []);
+        check(!result.errors.length && filesUri(result.added[0]) === filesUri(profile));
+    }
+}
+const ftpCsv = importBook('Name,Host,Protocol\nAnon,ftp.example.invalid,ftp', []).added[0];
+check(ftpCsv.path === '/' && filesUri(ftpCsv) === 'ftp://ftp.example.invalid/');
+s.set_string('profiles', JSON.stringify([ftp]));
+s.set_strv('recent', [ftp.id]);
+const ftpFolder = GLib.get_user_runtime_dir() + '/gvfs/ftps:host=ftp.example.invalid,user=quackftp/Projects/demo';
+s.set_value('project-paths', new GLib.Variant('a{ss}', {[ftp.id]: ftpFolder}));
+const ftpFull = exportFull(s);
+const ftpPlan = prepareFull(JSON.parse(ftpFull));
+check(ftpPlan.paths[ftpPlan.profiles[0].id] === ftpFolder);
+const crossed = JSON.parse(ftpFull);
+crossed.profiles[0].project = 'dav:host=ftp.example.invalid/Projects';
+rejects(() => prepareFull(crossed));
+print('FTP and FTPS URI, validation, CSV, JSON and backup tests passed');

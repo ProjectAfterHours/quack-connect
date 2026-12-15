@@ -4,7 +4,7 @@
 
 **Connect. Mount. Create.** A Project After Hours extension.
 
-Quack Connect supports SSH, SFTP and WebDAV. Version 1.6.0 has a new extension ID. If you used 1.5.x (Afterhours SSH), see [Upgrading from 1.5.x](#upgrading-from-15x).
+Quack Connect supports SSH, SFTP, WebDAV, FTP and FTPS. Version 1.6.0 has a new extension ID. If you used 1.5.x (Afterhours SSH), see [Upgrading from 1.5.x](#upgrading-from-15x).
 
 A local connection manager for GNOME Shell 50. Select the monochrome duck icon on the top panel and choose New Connection. Give it a name and a host, IP address, or existing OpenSSH alias. Leave the user and port empty to inherit SSH defaults. Choose an existing group or type a new group name to organize entries and mark favorites to pin them above the folders.
 
@@ -36,6 +36,18 @@ This usually happens after you change a connection's username or retry with a di
 A self-signed server certificate is accepted per mount, so expect the certificate prompt again after unmounting or logging out. To avoid it, have the server use a certificate your system trusts.
 
 Usernames are case-sensitive on most servers. To check credentials without Quack Connect or Files involved, run `curl -k -u USERNAME -o /dev/null -w "%{http_code}\n" -X PROPFIND -H "Depth: 0" https://HOST/PATH/`. `207` means the sign-in works and `401` means it was rejected.
+
+## FTP and FTPS
+
+Choose one of three FTP types in New Connection:
+
+| Type | Encryption | Default port |
+| --- | --- | --- |
+| **FTPS (explicit TLS)** | TLS after `AUTH TLS`; the usual kind | 21 |
+| **FTPS (implicit TLS)** | TLS from the first byte; older servers | 990 |
+| **FTP** | None. Passwords and files cross the network in clear text | 21 |
+
+Enter the server, a starting folder such as `/` and your username. Leave the username blank for anonymous FTP; GNOME offers an anonymous sign-in. FTP connections work like WebDAV: the row opens the folder in Files, **Browse…** picks the starting folder, the chain button manages a project folder and copies its local path, and the eject button unmounts. FTP has no terminal. GNOME handles certificates and sign-in, so a self-signed FTPS certificate is confirmed in a GNOME dialog. The [troubleshooting notes](#troubleshooting-repeated-webdav-sign-in-prompts) for repeated prompts apply to FTP too. Prefer FTPS; plain FTP shows a warning icon.
 
 ## SSH disconnect alerts
 
@@ -105,7 +117,7 @@ Open **Manage Connections → Address book tools**. Choose **Download CSV templa
 
 | Column | Values |
 | --- | --- |
-| Protocol, Path | Use `ssh` (default), `davs` (HTTPS) or `dav` (HTTP). WebDAV paths start with / and default to /. |
+| Protocol, Path | Use `ssh` (default), `davs` (WebDAV over HTTPS), `dav` (WebDAV over HTTP), `ftps` (explicit TLS), `ftpis` (implicit TLS) or `ftp`. WebDAV and FTP paths start with / and default to /. |
 | Name, Host | Unique display name and host, IP or SSH alias |
 | Username, Port | Blank uses protocol defaults. Ports range from 1 to 65535. |
 | Group | Blank leaves the entry ungrouped. |
@@ -133,7 +145,7 @@ Enable **Show existing SSH transport** on a numeric IP profile. When you open th
 
 **SSH ↔** means a visible ssh process has an established TCP socket to the same IP and port (22 when blank). Profiles sharing that endpoint may share the badge. It cannot confirm authentication, tunnel health or which user is connected. Reopen the menu to refresh. A missing badge says nothing about availability. Hostnames, aliases, jump hosts, port overrides and restricted process visibility can prevent a match.
 
-### SFTP and WebDAV project folders
+### SFTP, WebDAV and FTP project folders
 
 In New Connection or Edit Connection, **Show project link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
 

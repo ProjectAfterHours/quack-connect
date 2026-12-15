@@ -2,7 +2,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {alertDefaults} from '../alerts.js';
-import {exportBook, read, transfer, isDav} from '../model.js';
+import {exportBook, read, transfer, hasPath, isDav, isFtp} from '../model.js';
 
 export const fullFormat = 'quack-connect-full-1';
 const keys = ['profiles', 'recent', 'project-paths', 'remember', 'ddterm', 'position', ...Object.keys(alertDefaults)];
@@ -16,8 +16,13 @@ function requireValid(ok) {
     if (!ok) throw Error('Invalid full backup. No settings were changed.');
 }
 
+// GVfs names FUSE folders after the mount type, such as sftp:host=… or ftps:host=….
+function fuseType(profile) {
+    return isDav(profile) ? /^davs?:/ : isFtp(profile) ? /^(?:ftp|ftps|ftpis):/ : /^sftp:/;
+}
+
 function checkFolder(path) {
-    requireValid(typeof path === 'string' && /^(?:sftp|davs?):[^/]+/.test(path) &&
+    requireValid(typeof path === 'string' && /^(?:sftp|davs?|ftp|ftps|ftpis):[^/]+/.test(path) &&
         !/[\x00-\x1f\x7f]/.test(path) && GLib.canonicalize_filename(root + path, '/') === root + path);
 }
 
@@ -67,9 +72,9 @@ export function prepareFull(data) {
     added.forEach((profile, i) => {
         const {monitor, project} = data.profiles[i];
         profile.monitor = monitor;
-        if (isDav(profile)) requireValid(!monitor);
+        if (hasPath(profile)) requireValid(!monitor);
         if (project) {
-            requireValid(isDav(profile) ? /^davs?:/.test(project) : project.startsWith('sftp:'));
+            requireValid(fuseType(profile).test(project));
             paths[profile.id] = root + project;
         }
     });

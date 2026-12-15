@@ -1,6 +1,6 @@
 # Quack Connect 1.6.0 — Quack Connect identity
 
-Quack Connect puts an SSH, SFTP and WebDAV address book in the GNOME Shell 50 panel. Search for a host, open a terminal, browse remote files, or copy a mounted project path for another application.
+Quack Connect puts an SSH, SFTP, WebDAV and FTP address book in the GNOME Shell 50 panel. Search for a host, open a terminal, browse remote files, or copy a mounted project path for another application.
 
 ![Quack Connect panel with sample connections](docs/panel.png)
 
@@ -24,7 +24,8 @@ The new version installs as a separate extension and starts with an empty addres
 
 ## New and improved
 
-- **Eject button:** while an SFTP or WebDAV connection is mounted, its panel row shows an eject button, like Files.
+- **FTP and FTPS:** new connection types for FTPS with explicit TLS, FTPS with implicit TLS and plain FTP, including anonymous FTP. They open in Files and support Browse, project folders and eject, like WebDAV. Plain FTP shows a warning icon.
+- **Eject button:** while an SFTP, WebDAV or FTP connection is mounted, its panel row shows an eject button, like Files.
 - **Project folders:** the chooser starts at the connection's path and can go up to the top of the share. Unmounting keeps the selected project folder, so the chain link returns to it after remounting.
 - **ddterm:** SSH launches work when ddterm is not already running (ddterm 64.1 otherwise crashes on a cold start with a command), and tabs are titled `SSH · <connection name>`.
 - Manage Connections uses Quack's own chain icon instead of the icon theme's link icon.

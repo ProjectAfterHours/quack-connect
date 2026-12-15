@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import GLib from 'gi://GLib';
-import {devices, labels, methods, transfer, validate} from '../model.js';
+import {devices, hasPath, labels, methods, transfer, validate} from '../model.js';
 
 const headers = ['Name', 'Host', 'Username', 'Port', 'Group', 'Device', 'Favorite',
     'Authentication', 'ShowProjectLink', 'IdentityFile', 'CertificateFile', 'Protocol', 'Path'];
@@ -50,7 +50,7 @@ function profile(row) {
     if (!row.Name) throw Error('Enter a connection name.');
     if (!row.Host) throw Error('Enter a hostname, SSH alias or IP address.');
     const protocol = normalize(row.Protocol || 'ssh');
-    const path = row.Path || (['dav', 'davs'].includes(protocol) ? '/' : undefined);
+    const path = row.Path || (hasPath({protocol}) ? '/' : undefined);
     const device = devices.find(d => normalize(d) === normalize(row.Device || 'Server'));
     if (!device) throw Error('Unknown device type “' + row.Device.slice(0, 40) + '”.');
     const mode = normalize(row.Authentication || 'Automatic');

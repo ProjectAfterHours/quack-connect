@@ -10,7 +10,10 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playQuack} from './alerts.js';
-import {isDav, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport, deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri, mountFor} from './model.js';
+import {
+    hasPath, isEncrypted, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport,
+    deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri, mountFor
+} from './model.js';
 
 export default class QuackConnect extends Extension {
     enable() {
@@ -227,8 +230,8 @@ export default class QuackConnect extends Extension {
             }
             title.add_child(new St.Label({text: p.name, x_expand: true}));
             box.add_child(title);
-            if (isDav(p))
-                title.insert_child_at_index(new St.Icon({icon_name: p.protocol === 'davs' ?
+            if (hasPath(p))
+                title.insert_child_at_index(new St.Icon({icon_name: isEncrypted(p) ?
                     'channel-secure-symbolic' : 'dialog-warning-symbolic', icon_size: 14,
                     accessible_name: methodName(p)}), 0);
             const detail = (p.user ? p.user + '@' : '') + p.host + (p.port ? ' · ' + p.port : '') + (p.path ?? '');
@@ -236,7 +239,7 @@ export default class QuackConnect extends Extension {
             box.x_expand = true;
             row.add_child(box);
             const actions = [];
-            if (!isDav(p))
+            if (!hasPath(p))
                 actions.push(['Terminal', 'utilities-terminal-symbolic', () => this.launch(p)]);
             actions.push(['Files', 'folder-symbolic', () => this.launch(p, true)]);
             if (showsProjectLink(p))
@@ -317,7 +320,7 @@ export default class QuackConnect extends Extension {
 
     async launch(p, files = false) {
         try {
-            if (isDav(p)) {
+            if (hasPath(p)) {
                 // Files owns the interactive GVfs TLS and authentication dialogs.
                 Gio.Subprocess.new(['nautilus', '--', filesUri(p)], Gio.SubprocessFlags.NONE);
             } else if (files) {

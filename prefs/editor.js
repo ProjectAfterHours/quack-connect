@@ -5,8 +5,12 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {playQuack} from '../alerts.js';
-import {browseWebDav, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
-import {protocolNames, protocols, isDav, filesUri, showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels, groups, read, search} from '../model.js';
+import {browseRemote, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
+import {
+    protocolNames, protocols, hasPath, isDav, isEncrypted, defaultPort, familyName, filesUri,
+    showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels,
+    groups, read, search
+} from '../model.js';
 
 // icon is a themed icon name or a Gio.Icon.
 function button(label, icon, action) {
@@ -286,15 +290,20 @@ export function fill(window, settings) {
         });
         const sshDescription = fields.description;
         function updateProtocol() {
-            const dav = protocol.selected !== 0;
-            const secure = protocol.selected === 1;
-            auth.visible = monitor.visible = !dav;
-            entries.path.visible = dav;
-            entries.host.title = dav ? 'Hostname or IP address' : 'Host or SSH alias';
-            entries.port.title = dav ? 'Port (default ' + (secure ? '443' : '80') + ')' : 'Port (optional)';
-            fields.description = !dav ? sshDescription : secure ?
-                'Enter the server and a path such as /webdav/. GNOME handles certificates and sign-in.' :
-                'HTTP is unencrypted. Passwords and files may be exposed. Use HTTPS when available.';
+            const kind = {protocol: protocols[protocol.selected]};
+            const remote = hasPath(kind);
+            auth.visible = monitor.visible = !remote;
+            entries.path.visible = remote;
+            entries.host.title = remote ? 'Hostname or IP address' : 'Host or SSH alias';
+            entries.port.title = remote ? `Port (default ${defaultPort(kind)})` : 'Port (optional)';
+            if (!remote)
+                fields.description = sshDescription;
+            else if (!isEncrypted(kind))
+                fields.description = `${isDav(kind) ? 'HTTP' : 'FTP'} is unencrypted. Passwords and files may be exposed. ` +
+                    `Use ${isDav(kind) ? 'HTTPS' : 'FTPS'} when available.`;
+            else
+                fields.description = `Enter the server and a starting folder such as ${isDav(kind) ? '/webdav/' : '/'}. ` +
+                    'GNOME handles certificates and sign-in.' + (isDav(kind) ? '' : ' Leave the username blank for anonymous FTP.');
         }
         updateProtocol();
         protocol.connect('notify::selected', () => { updateProtocol(); queue(); });
@@ -314,7 +323,7 @@ export function fill(window, settings) {
         function draft() {
             const profile = {id, device: devices[type.selected], monitor: monitor.active, favorite: fav.active, auth: methods[method.selected]};
             profile.protocol = protocols[protocol.selected];
-            if (isDav(profile)) {
+            if (hasPath(profile)) {
                 profile.auth = 'auto';
                 profile.monitor = false;
             }
@@ -328,13 +337,13 @@ export function fill(window, settings) {
                 profile.certificate = paths.certificate;
             }
             for (const [key, entry] of Object.entries(entries))
-                if (key !== 'path' || isDav(profile)) profile[key] = entry.text.trim();
-            if (isDav(profile) && !profile.path) profile.path = '/';
+                if (key !== 'path' || hasPath(profile)) profile[key] = entry.text.trim();
+            if (hasPath(profile) && !profile.path) profile.path = '/';
             return profile;
         }
 
         let browsing = null;
-        const browse = new Gtk.Button({label: 'Browse…', tooltip_text: 'Browse WebDAV folders',
+        const browse = new Gtk.Button({label: 'Browse…', tooltip_text: 'Browse remote folders',
             valign: Gtk.Align.CENTER, css_classes: ['pill']});
         entries.path.add_suffix(browse);
         browse.connect('clicked', async () => {
@@ -344,11 +353,11 @@ export function fill(window, settings) {
             try {
                 const profile = draft();
                 if (!profile.host) throw Error('Enter a hostname or IP address first.');
-                if (!profile.name) profile.name = 'WebDAV';
-                const path = await browseWebDav(window, profile, request);
+                if (!profile.name) profile.name = familyName(profile);
+                const path = await browseRemote(window, profile, request);
                 if (!path || finished || request.is_cancelled()) return;
                 const latest = draft();
-                if (!latest.name) latest.name = 'WebDAV';
+                if (!latest.name) latest.name = familyName(latest);
                 if (filesUri(latest) !== filesUri(profile))
                     throw Error('Connection changed. Browse again.');
                 entries.path.text = path;

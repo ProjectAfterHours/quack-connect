@@ -2,23 +2,48 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-export const protocols = ['ssh', 'davs', 'dav'];
-export const protocolNames = ['SSH / SFTP', 'WebDAV (HTTPS)', 'WebDAV (HTTP)'];
+// GVfs URI schemes. New types are appended so stored editor indexes stay valid.
+export const protocols = ['ssh', 'davs', 'dav', 'ftps', 'ftpis', 'ftp'];
+export const protocolNames = ['SSH / SFTP', 'WebDAV (HTTPS)', 'WebDAV (HTTP)', 'FTPS (explicit TLS)', 'FTPS (implicit TLS)', 'FTP'];
+const defaultPorts = {ssh: '22', davs: '443', dav: '80', ftps: '21', ftpis: '990', ftp: '21'};
+
 export function isDav(p) {
     return p.protocol === 'davs' || p.protocol === 'dav';
+}
+
+export function isFtp(p) {
+    return p.protocol === 'ftps' || p.protocol === 'ftpis' || p.protocol === 'ftp';
+}
+
+// WebDAV and FTP connections open a remote folder in Files; only SSH has a terminal.
+export function hasPath(p) {
+    return isDav(p) || isFtp(p);
+}
+
+export function isEncrypted(p) {
+    return p.protocol !== 'dav' && p.protocol !== 'ftp';
+}
+
+export function defaultPort(p) {
+    return defaultPorts[p.protocol ?? 'ssh'];
+}
+
+// Short name for dialogs, such as "WebDAV project" or "FTP share".
+export function familyName(p) {
+    return isDav(p) ? 'WebDAV' : isFtp(p) ? 'FTP' : 'SFTP';
 }
 
 export function validate(p) {
     if (p?.protocol !== undefined && !protocols.includes(p.protocol))
         throw Error('Unknown connection type.');
-    if (isDav(p)) {
+    if (hasPath(p)) {
         if (typeof p.path !== 'string' || !p.path.startsWith('/') || p.path.length > 2048 ||
             /[\x00-\x1f\x7f]/.test(p.path) || p.path.split('/').some(part => part === '.' || part === '..'))
-            throw Error('Enter an absolute WebDAV path such as /webdav/ without dot segments.');
+            throw Error('Enter an absolute remote path such as / or /webdav/ without dot segments.');
         if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor)
-            throw Error('WebDAV uses GNOME authentication. Remove SSH options.');
+            throw Error(`${familyName(p)} uses GNOME sign-in. Remove SSH options.`);
     } else if (p?.path !== undefined) {
-        throw Error('Choose WebDAV to use a remote path.');
+        throw Error('Choose WebDAV or FTP to use a remote path.');
     }
     for (const field of ['id', 'name', 'host', 'user', 'port', 'group']) {
         if (typeof p?.[field] !== 'string' || /[\x00-\x1f\x7f]/.test(p[field]))
@@ -31,9 +56,9 @@ export function validate(p) {
     if (p.host.length > 253 || !(Gio.InetAddress.new_from_string(p.host) ||
         /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(p.host)))
         throw Error('Use a hostname, SSH alias or IP address without a username or port.');
-    if (isDav(p) && p.user && /[:/]/.test(p.user))
+    if (hasPath(p) && p.user && /[:/]/.test(p.user))
         throw Error('Enter a username without a password or slash.');
-    if (!isDav(p) && p.user && !/^[a-zA-Z0-9_][a-zA-Z0-9_.@-]{0,127}$/.test(p.user))
+    if (!hasPath(p) && p.user && !/^[a-zA-Z0-9_][a-zA-Z0-9_.@-]{0,127}$/.test(p.user))
         throw Error('Check the username. Spaces and shell characters are unsupported.');
     if (p.port && (!/^[1-9][0-9]{0,4}$/.test(p.port) || Number(p.port) > 65535))
         throw Error('Use a port from 1 to 65535 or leave it blank.');
@@ -53,14 +78,14 @@ export function read(settings) {
 
 export function command(p, terminal) {
     validate(p);
-    if (isDav(p)) throw Error('WebDAV has no SSH terminal.');
+    if (hasPath(p)) throw Error('Only SSH connections open a terminal.');
     return [terminal, '--', '/usr/bin/ssh', ...authArgs(p),
         ...(p.port ? ['-p', p.port] : []), ...(p.user ? ['-l', p.user] : []),
         '--', p.host];
 }
 
 export function filesUri(p) {
-    if (!isDav(p)) return sftpUri(p);
+    if (!hasPath(p)) return sftpUri(p);
     validate(p);
     const host = p.host.includes(':') ? '[' + p.host + ']' : p.host;
     const user = p.user ? encodeURIComponent(p.user) + '@' : '';
@@ -69,7 +94,7 @@ export function filesUri(p) {
 }
 
 export function sftpUri(p) {
-    if (isDav(p)) throw Error('WebDAV is not SFTP.');
+    if (hasPath(p)) throw Error(`${familyName(p)} is not SFTP.`);
     validate(p);
     const host = p.host.includes(':') ? `[${p.host}]` : p.host;
     const user = p.user ? encodeURIComponent(p.user) + '@' : '';
@@ -79,7 +104,7 @@ export function sftpUri(p) {
 export function search(list, query) {
     const words = query.toLowerCase().trim().split(/\s+/);
     return list.filter(p => {
-        const text = [p.name, p.host, p.user, p.group, p.port, p.path, p.protocol, isDav(p) ? methodName(p) : 'SSH SFTP'].join(' ').toLowerCase();
+        const text = [p.name, p.host, p.user, p.group, p.port, p.path, p.protocol, hasPath(p) ? methodName(p) : 'SSH SFTP'].join(' ').toLowerCase();
         return words.every(word => text.includes(word));
     }).sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name));
 }
@@ -97,7 +122,7 @@ export function groups(list) {
 export const methods = ['auto', 'password', 'key', 'certificate', 'agent'];
 export const labels = ['Automatic', 'Password', 'SSH key', 'SSH certificate', 'SSH agent'];
 export function methodName(p) {
-    if (isDav(p)) return protocolNames[protocols.indexOf(p.protocol)];
+    if (hasPath(p)) return protocolNames[protocols.indexOf(p.protocol)];
     return labels[methods.indexOf(p.auth ?? 'auto')];
 }
 

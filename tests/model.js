@@ -123,6 +123,10 @@ if (['sftp', 'davs'].every(scheme => vfsSchemes.includes(scheme))) {
     for (const other of [{...dav, user: 'Alice'}, {...dav, user: ''}, {...dav, path: '/other/'}, {...p, port: '22'}, {...p, user: 'root'}])
         check(mountFor(mounts, other) === null);
     check(mountFor([], p) === null);
+    const ftp = {...p, protocol: 'ftps', user: 'quackftp', host: 'ftp.example.invalid', port: '', path: '/Projects/'};
+    const ftpMount = mounted('ftps://quackftp@ftp.example.invalid/');
+    check(mountFor([ftpMount], ftp) === ftpMount);
+    check(mountFor([ftpMount], {...ftp, protocol: 'ftp'}) === null && mountFor([ftpMount], {...ftp, protocol: 'ftpis'}) === null);
     print('Mounted connection matching passed');
 } else {
     print('Mounted connection matching skipped: GVfs sftp/davs support unavailable');

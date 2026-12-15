@@ -7,7 +7,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import {exportFull, fullFormat, prepareFull, restoreFull, snapshot} from './backup.js';
 import {importBook, exportCsv} from './csv.js';
-import {transfer, exportBook, read, filesUri, isDav} from '../model.js';
+import {transfer, exportBook, read, filesUri, hasPath, familyName} from '../model.js';
 
 // Gio.File is an interface implemented by several private classes, so Gio._promisify()
 // cannot patch it reliably. Wrap each async call instead.
@@ -260,7 +260,7 @@ function remotePath(folder) {
 
 function chooseFolder(window, profile, root, start, cancel, connection = false) {
     return new Promise(resolve => {
-        const dialog = new Adw.Dialog({title: connection ? 'Browse WebDAV' : 'Choose Project Folder', content_width: 480, content_height: 490});
+        const dialog = new Adw.Dialog({title: connection ? `Browse ${familyName(profile)}` : 'Choose Project Folder', content_width: 480, content_height: 490});
         const view = new Adw.ToolbarView();
         const header = new Adw.HeaderBar();
         const up = new Gtk.Button({icon_name: 'go-up-symbolic', tooltip_text: 'Parent folder'});
@@ -291,7 +291,7 @@ function chooseFolder(window, profile, root, start, cancel, connection = false) 
             current = folder;
             up.sensitive = !folder.equal(root);
             select.sensitive = false;
-            const path = isDav(profile) ? remotePath(folder) : '/' + (root.get_relative_path(folder) ?? '');
+            const path = hasPath(profile) ? remotePath(folder) : '/' + (root.get_relative_path(folder) ?? '');
             location.label = profile.name + '  ·  ' + profile.host + '\n' + path;
             status.label = 'Loading folders…';
             const list = new Gtk.ListBox({selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list']});
@@ -357,8 +357,8 @@ async function ensureMount(window, root, cancel) {
     return {mount, current, operation};
 }
 
-export async function browseWebDav(window, profile, cancel) {
-    if (!isDav(profile)) throw Error('Choose WebDAV first.');
+export async function browseRemote(window, profile, cancel) {
+    if (!hasPath(profile)) throw Error('Choose WebDAV or FTP first.');
     const uri = filesUri(profile);
     const {mount} = await ensureMount(window, Gio.File.new_for_uri(uri), cancel);
     if (cancel.is_cancelled()) return null;
@@ -370,10 +370,10 @@ export async function browseWebDav(window, profile, cancel) {
 }
 
 async function manageProject(window, p, settings, cancel) {
-    const label = isDav(p) ? 'WebDAV' : 'SFTP';
+    const label = familyName(p);
     const {mount, current, operation} = await ensureMount(window, Gio.File.new_for_uri(filesUri(p)), cancel);
     // Start at the connection's folder; the chooser can go up to the top of the share.
-    const remote = isDav(p) ? Gio.File.new_for_uri(filesUri(p)) : mount.get_root();
+    const remote = hasPath(p) ? Gio.File.new_for_uri(filesUri(p)) : mount.get_root();
     const mountBase = mount.get_root().get_path();
     const base = remote.get_path();
     if (!belongs(base, mountBase) || !base?.startsWith(GLib.get_user_runtime_dir() + '/gvfs/'))
