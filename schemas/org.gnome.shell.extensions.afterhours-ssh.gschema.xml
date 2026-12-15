@@ -1,0 +1,16 @@
+<schemalist>
+  <schema id="org.gnome.shell.extensions.afterhours-ssh" path="/org/gnome/shell/extensions/afterhours-ssh/">
+    <key name="profiles" type="s"><default>'[]'</default><summary>Local SSH profiles as JSON</summary></key>
+    <key name="recent" type="as"><default>[]</default><summary>Recent profile identifiers</summary></key>
+    <key name="remember" type="b"><default>true</default><summary>Remember recent launches</summary></key>
+    <key name="ddterm" type="b"><default>false</default><summary>Use ddterm</summary></key>
+    <key name="project-request" type="s"><default>''</default><summary>Timestamped panel request for an SFTP project</summary></key>
+    <key name="project-paths" type="a{ss}"><default>{}</default><summary>Last selected local project path by profile</summary></key>
+    <key name="new-profile" type="b"><default>false</default><summary>Open the connection editor</summary></key>
+    <key name="position" type="s"><choices><choice value="left"/><choice value="center"/><choice value="right"/></choices><default>'right'</default></key>
+    <key name="loss-alerts" type="b"><default>true</default><summary>Enable SSH disconnect alerts</summary></key>
+    <key name="loss-flash" type="b"><default>true</default><summary>Flash the duck on disconnect</summary></key>
+    <key name="loss-notify" type="b"><default>true</default><summary>Show a desktop notification</summary></key>
+    <key name="loss-sound" type="b"><default>false</default><summary>Play a quack on disconnect</summary></key>
+  </schema>
+</schemalist>

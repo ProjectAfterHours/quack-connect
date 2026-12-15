@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {exportFull, prepareFull, restoreFull, snapshot} from '../backup.js';
+import {importBook} from '../csv.js';
+if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory') throw Error('Use an isolated settings backend');
+const s = Gio.Settings.new('org.gnome.shell.extensions.afterhours-ssh');
+const list = importBook(new TextDecoder().decode(GLib.file_get_contents('Quack-Test.csv')[1]), []).added;
+const path = GLib.get_user_runtime_dir() + '/gvfs/sftp:host=example.invalid/opt/test';
+function check(ok) { if (!ok) throw Error('Full backup test failed'); }
+function rejects(fn) {
+    try { fn(); } catch { return; }
+    throw Error('Expected rejection');
+}
+list[0].monitor = true;
+list[0].password = 'EXCLUDED';
+s.set_string('profiles', JSON.stringify(list));
+s.set_value('project-paths', new GLib.Variant('a{ss}', {[list[0].id]: path}));
+s.set_strv('recent', [list[2].id, list[0].id]);
+s.set_string('position', 'left');
+s.set_boolean('ddterm', true);
+const raw = exportFull(s);
+check(!raw.includes('EXCLUDED') && !raw.includes(list[0].id));
+const plan = prepareFull(JSON.parse(raw));
+const before = snapshot(s);
+s.set_string('profiles', '[]');
+s.set_boolean('remember', false);
+s.set_string('position', 'right');
+s.set_boolean('ddterm', false);
+rejects(() => restoreFull(s, before, plan));
+restoreFull(s, snapshot(s), plan);
+check(exportFull(s) === raw && plan.profiles[0].id !== list[0].id && plan.profiles[0].monitor);
+check(plan.paths[plan.profiles[0].id] === path && plan.recent[0] === plan.profiles[2].id);
+for (const mutate of [
+    d => d.profiles.push(d.profiles[0]), d => d.recent.push(200), d => d.position = 'bad',
+    d => d.profiles[0].project = 'sftp:host=x/../../etc', d => d.profiles[1].port = '65536',
+    d => d.remember = false, d => d.profiles[0].monitor = 'no',
+]) {
+    const data = JSON.parse(raw);
+    mutate(data);
+    rejects(() => prepareFull(data));
+}
+check(exportFull(s) === raw);
+print('Full backup, fresh IDs, path and history mapping, malformed data and stale preview tests passed');
+const legacy = JSON.parse(raw);
+delete legacy.alerts;
+s.set_boolean('loss-sound', true);
+restoreFull(s, snapshot(s), prepareFull(legacy));
+check(s.get_boolean('loss-sound'));
+restoreFull(s, snapshot(s), plan);
+check(!s.get_boolean('loss-sound'));
+print('Alert settings and legacy full backup passed');
+import {filesUri, command, sftpUri, search, exportBook} from '../model.js';
+import {exportCsv} from '../csv.js';
+const dav = {...list[0], name: 'Team WebDAV', user: 'Alice', protocol: 'davs',
+    host: 'files.example.invalid', path: '/webdav/Team #1/', port: '', monitor: false};
+check(filesUri(dav) === 'davs://Alice@files.example.invalid/webdav/Team%20%231/');
+check(filesUri({...dav, protocol: 'dav', user: 'a@b', host: '::1', port: '8080', path: '/'}) === 'dav://a%40b@[::1]:8080/');
+check(search([dav], 'webdav team').length === 1);
+rejects(() => command(dav, 'terminal'));
+rejects(() => sftpUri(dav));
+for (const change of [{host:'https://bad'}, {path:'../'}, {path:'/a/../b'}, {protocol:'ftp'},
+    {user:'a:password'}, {auth:'key'}, {monitor:true}]) rejects(() => filesUri({...dav,...change}));
+for (const text of [exportCsv([dav]), exportBook([dav])]) {
+    const result = importBook(text, []);
+    check(!result.errors.length && filesUri(result.added[0]) === filesUri(dav));
+    check(!text.includes('EXCLUDED'));
+}
+const legacyCsv = importBook('Name,Host\nOld,old.example.invalid', []).added[0];
+check(filesUri(legacyCsv) === 'sftp://old.example.invalid/');
+s.set_string('profiles', JSON.stringify([dav]));
+s.set_strv('recent', [dav.id]);
+const folder = GLib.get_user_runtime_dir() + '/gvfs/dav:host=files.example.invalid,ssl=true,user=Alice/Team #1';
+s.set_value('project-paths', new GLib.Variant('a{ss}', {[dav.id]:folder}));
+const full = exportFull(s);
+const parsed = prepareFull(JSON.parse(full));
+check(parsed.paths[parsed.profiles[0].id] === folder);
+restoreFull(s, snapshot(s), parsed);
+check(exportFull(s) === full);
+print('WebDAV URI, SSH isolation, legacy CSV and WebDAV backup tests passed');

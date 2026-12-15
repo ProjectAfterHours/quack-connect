@@ -1,0 +1,117 @@
+# Quack Connect · 1.5.8
+
+<img src="quack-panel.svg" width="96" alt="Blue duck outline with a terminal prompt">
+
+**Connect. Mount. Create.** A Project After Hours extension.
+
+Quack Connect supports SSH, SFTP and WebDAV. The extension keeps the Afterhours SSH ID and reads existing profiles and backups.
+
+A local connection manager for GNOME Shell 50. Select the monochrome duck icon on the top panel and choose New Connection. Give it a name and a host, IP address, or existing OpenSSH alias. Leave the user and port empty to inherit SSH defaults. Choose an existing group or type a new group name to organize entries and mark favorites to pin them above the folders.
+
+New and Edit save valid changes automatically after a half-second pause or on close. Favorite changes save immediately. Invalid input leaves the last valid version in place. Close with the top-right button or Escape. Delete requires confirmation.
+
+Expand groups with their chevrons in the panel or Manage Connections. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. Terminal remains available on devices without SFTP.
+
+Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Manage Connections lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
+
+## WebDAV
+
+Choose **WebDAV (HTTPS)** in New Connection. For example, enter `files.example.org` as the host, `/webdav/` as the remote path and your username. Leave the port blank for 443. Enter a plain folder path, including any spaces. Quack Connect encodes it for the URI. **WebDAV (HTTP)** uses port 80 by default and exposes traffic to the network. Use HTTPS for credentials and private files.
+
+In New or Edit Connection, enter a starting path such as `/webdav/` and select **Browse…**. The browser shows the current remote path. Open a folder or use the up arrow within the mounted share. Choose **Use This Folder** to set the default for Files. Close the browser to discard navigation, or edit the path directly. On a server that restricts browsing above the current mount, enter the parent collection manually. A saved project link is separate from this default and remains usable on the same mount.
+
+Select a WebDAV row or its folder button to open the configured directory in GNOME Files. The lock indicates an HTTPS profile. GNOME handles certificate warnings, sign-in and available password storage options. Verify an unfamiliar certificate with the administrator before accepting it. The extension does not bypass certificate checks or store a WebDAV password. SSH terminal actions and disconnect alerts apply only to SSH profiles.
+
+Use the chain button for a project folder inside the configured collection. This requires the GVfs WebDAV backend and FUSE support. Unmounting affects the entire mount. Sign-in can be shared with other Files windows through GVfs.
+
+## SSH disconnect alerts
+
+In Manage Connections, open **SSH disconnect alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
+
+The optional watcher needs /usr/bin/python3 (3.8 or newer) and /usr/bin/gdbus. If unavailable, SSH launches directly. The watcher passes arguments directly to OpenSSH and forwards diagnostic output to the terminal. It checks the last 8 KiB in memory for known English interactive transport errors together with exit status 255. It adds no probes, polling or keepalives. It ignores ordinary exits, typical login failures, SFTP unmounts and sessions started elsewhere. This is a heuristic. Localized messages, multiplexed sessions and silent exits can be missed. A server closing a session can trigger an alert even if expected. Sleep signals suppress alerts until ten seconds after resume. Turn off the master switch before launching to bypass the watcher.
+
+Playback requires gst-play-1.0 and an appropriate GStreamer decoder. The bundled `quack.wav` is [single quack from a duck](https://freesound.org/people/Mikes-MultiMedia/sounds/418509/) by Mikes-MultiMedia, excerpted from [ducks1.wav](https://freesound.org/people/squashy555/sounds/244329/) by squashy555. Both recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). We converted the high-quality Freesound preview to a mono 44.1 kHz WAV. A personal quack-local.mp3 in the installed extension directory takes priority and may need to be replaced after upgrades. Neither audio file is included in JSON backups.
+
+## Requirements and installation
+
+Use GNOME Shell 50, GTK 4, libadwaita, OpenSSH at /usr/bin/ssh, and GNOME Terminal or the user-installed ddterm extension. The default terminal is GNOME Terminal. The optional ddterm launcher expects the standard ddterm@amezin.github.com user extension directory.
+
+Install the release zip with the following command.
+
+    gnome-extensions install ./afterhours-ssh@project-afterhours.shell-extension.zip
+
+For upgrades, add --force after install. Start a fresh GNOME session after upgrading or if the new extension is missing, then enable Quack Connect in the Extensions app. To disable it, use the same switch.
+
+## Privacy and scope
+
+Connection labels, hostnames, usernames, folders and recent profile IDs are stored locally in GSettings under /org/gnome/shell/extensions/afterhours-ssh/. This is unencrypted desktop configuration. Keep credentials out of the fields. There is no telemetry or automatic host discovery. The extension passes arguments directly to the selected terminal without a shell command string. OpenSSH uses your normal configuration, including any matching proxy or command directives, key agent and host verification. Only add destinations you trust. A recent launch indicates a Terminal or Files launch was requested. Authentication may still be pending.
+
+Removing the extension may leave settings behind. To erase the address book and preferences deliberately, disable the extension and run the following command.
+
+    dconf reset -f /org/gnome/shell/extensions/afterhours-ssh/
+
+## Development
+
+Run ./build.sh with Python 3, gjs, GLib schema tools, zip and unzip installed. It validates the schema, runs offline model tests and creates the installable archive. No user profiles are packaged. This release targets GNOME Shell 50 only.
+
+Licensed under GPL-3.0-or-later. See LICENSE.
+
+## Terminal authentication
+
+Existing connections stay on Automatic and use your OpenSSH defaults. In New or Edit, select a method under Terminal authentication. The panel symbol shows the configured preference, not the outcome of login.
+
+- Password allows keyboard-interactive and password prompts.
+- SSH key selects an identity file. SSH certificate also selects a matching OpenSSH user certificate, typically ending in -cert.pub. The server must trust its issuer.
+- SSH agent requests public-key authentication through your available agent, suppressing default identity files. Explicit identities in SSH configuration can still apply.
+
+OpenSSH handles authentication and passphrases. The address book stores local file paths only. Selected identities and certificates can coexist with other configured identities. For strict policies or multi-factor authentication use Automatic with a host alias. Files uses Nautilus and GVfs independently, so configure an SSH alias for shared settings. The extension never modifies SSH configuration.
+
+## Address book and mounted projects
+
+In Manage Connections, drag a device onto a group or Ungrouped. Create groups by typing a new name in the connection editor. Select a device icon there. Panel position is in Launching.
+
+### CSV and JSON address books
+
+[Blank CSV template](Quack-Template.csv) · [Five fictional connections](Quack-Test.csv)
+
+Open **Manage Connections → Address book tools**. Choose **Download CSV template** for a header row or **Download test CSV** for examples. Save as UTF-8 CSV with commas or semicolons, one connection per line. Keep ports and hostnames formatted as text. Use the template headers in any order. Only Name and Host are required. Quote values containing commas and double any embedded quotes.
+
+| Column | Values |
+| --- | --- |
+| Protocol, Path | Use `ssh` (default), `davs` (HTTPS) or `dav` (HTTP). WebDAV paths start with / and default to /. |
+| Name, Host | Unique display name and host, IP or SSH alias |
+| Username, Port | Blank uses protocol defaults. Ports range from 1 to 65535. |
+| Group | Blank leaves the entry ungrouped. |
+| Device | Server (default), Router, Switch, Firewall, Workstation or Wi-Fi |
+| Favorite | Yes or No. Defaults to No. |
+| Authentication | Automatic (required for WebDAV), Password, SSH agent, SSH key or SSH certificate |
+| ShowProjectLink | Blank follows the device default. Yes or No overrides it. |
+| IdentityFile, CertificateFile | Absolute local paths. SSH key requires IdentityFile. SSH certificate requires both. Never paste passwords or key contents. |
+
+**Import address book** detects CSV or JSON. Review the preview before importing. CSV and portable JSON imports skip existing and repeated names regardless of case. Correct CSV errors using the displayed line numbers or import only the valid rows. Cancel leaves the address book unchanged. Files must be local and at most 2 MiB.
+
+**Export address book** defaults to CSV. **JSON backup** saves portable connection profiles. Both formats omit recent activity, project paths and transport indicators.
+
+**Full JSON backup** also saves recent connections, project folder paths, per-device transport indicator preferences, disconnect alert settings, panel position, terminal choice and whether to remember launches. Use **Import address book** to review a full backup. **Replace and Restore** replaces all current connections and these preferences, including changes since the backup. Cancel keeps your current settings. Save a fresh backup first if you might want to undo the restore.
+
+Restoring assigns fresh IDs and reconnects history and paths to the matching profiles. It does not open sessions or mount shares. You may need to choose the folder again if the mount differs on another computer. Backups exclude passwords, private key contents and live session state. Keep these unencrypted files private because they can reveal hostnames, usernames, key paths and activity.
+
+### SSH aliases
+
+Address book tools can import literal Host aliases from ~/.ssh/config. Includes, wildcard and negated patterns, and commands are ignored. OpenSSH resolves the alias when you launch it. JSON import and export cover profiles, groups, favorites, authentication paths and device icons. Import assigns fresh IDs, skips duplicate display names and leaves socket indicators off. Portable backups omit recent history and desktop preferences. Protect the backup as private information and import only trusted files.
+
+### SSH transport indicator
+
+Enable **Show existing SSH transport** on a numeric IP profile. When you open the menu, Quack Connect takes one local snapshot with `ss -Hntp state established` (iproute2). It sends no probes and performs no DNS lookups. The previous monitoring preference now controls this indicator.
+
+**SSH ↔** means a visible ssh process has an established TCP socket to the same IP and port (22 when blank). Profiles sharing that endpoint may share the badge. It cannot confirm authentication, tunnel health or which user is connected. Reopen the menu to refresh. A missing badge says nothing about availability. Hostnames, aliases, jump hosts, port overrides and restricted process visibility can prevent a match.
+
+### SFTP and WebDAV project folders
+
+In New Connection or Edit Connection, **Show project link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
+
+The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Manage Connections. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share.
+
+The last selected path is saved in local GSettings and included only in full JSON backups. Ejecting in Files disconnects the share. Selecting the link again can remount it. GNOME handles authentication through GVfs. Ubuntu needs gvfs-backends and gvfs-fuse. The server needs the selected protocol. No remote agent is installed.
+
+The mount can expose more than the chosen folder to your local account. Use a restricted remote account and connect only the intended project in your editor or assistant. Edits are live. Verify permissions and backups first. Sandbox support varies by app. Disconnect using Eject in Files after finishing.

@@ -1,0 +1,101 @@
+import Gio from 'gi://Gio';
+import {validate, command, search, groups, sftpUri, transfer, exportBook, deviceIcon} from '../model.js';
+const p = {id: '2ca5761a-b01a-446e-bccb-1629b6259b50', name: 'Switch', host: 'lab.example.invalid',
+    group: 'Office', user: 'demo', port: '2222', favorite: false};
+function check(v) { if (!v) throw Error('Test failed'); }
+for (const host of ['lab', '192.0.2.1', '2001:db8::1']) validate({...p, host});
+for (const fragment of [{host: '-V'}, {host: 'bad name'}, {host: 'a;b'}, {port: '65536'},
+    {port: '0'}, {user: '-v'}, {name: 'x\ny'}, {id: 'bad'}]) {
+    let rejected = false;
+    try { validate({...p, ...fragment}); } catch { rejected = true; }
+    check(rejected);
+}
+check(search([p], 'OFFICE lab').length === 1);
+check(search([p], 'missing').length === 0);
+check(command(p, 'terminal').join(' ') === 'terminal -- /usr/bin/ssh -p 2222 -l demo -- lab.example.invalid');
+check(command({...p, user: '', port: ''}, 'terminal').length === 5);
+check(sftpUri(p) === 'sftp://demo@lab.example.invalid:2222/');
+check(sftpUri({...p, host: 'lab', user: '', port: ''}) === 'sftp://lab/');
+check(sftpUri({...p, host: '2001:db8::1', user: 'a@b'}) === 'sftp://a%40b@[2001:db8::1]:2222/');
+check(sftpUri({...p, host: '192.0.2.1', user: ''}) === 'sftp://192.0.2.1:2222/');
+let invalid = false;
+try { sftpUri({...p, host: 'other/path'}); } catch { invalid = true; }
+check(invalid);
+print('Model tests passed');
+const grouped = groups([p, {...p, group: ''}, {...p, group: 'Lab'}, {...p, favorite: true}]);
+check(grouped.length === 2 && grouped[0][0] === 'Lab' && grouped[1][1].length === 2);
+const cert = {...p, auth: 'certificate', identity: '/tmp/demo key', certificate: '/tmp/demo key-cert.pub'};
+check(command(cert, 'term').includes('CertificateFile="/tmp/demo key-cert.pub"'));
+check(command({...p, auth: 'agent'}, 'term').includes('IdentitiesOnly=no'));
+check(command({...p, auth: 'password'}, 'term').includes('PreferredAuthentications=keyboard-interactive,password'));
+check(command({...cert, auth: 'key'}, 'term').includes(cert.identity));
+check(!sftpUri(cert).includes('demo key'));
+for (const bad of [{auth: 'unknown'}, {identity: '-V'}, {certificate: '/tmp/%h'},
+    {certificate: '/tmp/bad"key'}, {identity: undefined}, {certificate: cert.identity}]) {
+    let rejected = false;
+    try { command({...cert, ...bad}, 'term'); } catch { rejected = true; }
+    check(rejected);
+}
+print('Authentication tests passed');
+const config = 'Host lab lab2 *.org !hidden\n Match exec "false"\n Include other\nhost=lab\nHost "Sample" # note';
+const aliases = transfer(config, true, []);
+check(aliases.added.map(item => item.host).join() === 'lab,lab2,Sample');
+check(aliases.skipped === 3);
+const saved = exportBook([{...cert, device:'Firewall', monitor:true, password:'never-export'}]);
+check(!saved.includes('never-export'));
+const restored = transfer(saved, false, []).added[0];
+check(restored.id !== p.id && restored.certificate === cert.certificate && !restored.monitor);
+check(deviceIcon(restored) === 'security-high-symbolic');
+check(transfer(saved, false, [p]).added.length === 0);
+print('Import/export tests passed');
+import {sshPeers, hasTransport} from '../model.js';
+const peers = sshPeers(`0 0 192.0.2.2:55555 192.0.2.1:2222 users:(("ssh",pid=1,fd=3))
+ESTAB 0 0 [::1]:55555 [2001:db8::1]:22 users:(("ssh",pid=2,fd=3))
+0 0 192.0.2.2:22 192.0.2.3:22 users:(("sshd",pid=3,fd=3))`);
+check(peers.size === 2 && hasTransport(peers, {...p, host:'192.0.2.1'}));
+check(!hasTransport(peers, p) && !hasTransport(peers, {host:'192.0.2.1'}));
+check(hasTransport(peers, {host:'2001:0db8::1'}));
+check(!hasTransport(sshPeers(''), {host:'192.0.2.1'}));
+print('Passive SSH transport tests passed');
+import {checkedSettings} from '../model.js';
+let blocked = false;
+try { checkedSettings({settings_schema: {has_key: () => false}}); }
+catch (e) { blocked = e.message.includes('incompatible'); }
+check(blocked);
+print('Missing schema key guard passed');
+import {showsProjectLink} from '../model.js';
+check(showsProjectLink(p));
+for (const [device, showProjectLink] of [['Router', true], ['Switch', true], ['Firewall', true], ['Server', false], ['Workstation', false]]) {
+    check(showsProjectLink({...p, device}) === !showProjectLink);
+    const profile = {...p, device, showProjectLink};
+    const imported = transfer(exportBook([profile]), false, []).added[0];
+    check(showsProjectLink(imported) === showProjectLink);
+}
+let rejectedLink = false;
+try { validate({...p, showProjectLink: 'false'}); } catch { rejectedLink = true; }
+check(rejectedLink);
+print('Project link defaults and overrides passed');
+import {loginUri} from '../model.js';
+const remoteRoot = Gio.File.new_for_uri(sftpUri(p));
+const login = location => loginUri({get_root: () => remoteRoot, get_default_location: () => location});
+for (const dir of ['root', 'home/demo', 'srv/custom']) {
+    const home = remoteRoot.resolve_relative_path(dir);
+    check(login(home) === home.get_uri());
+}
+check(login(remoteRoot) === remoteRoot.get_uri());
+for (const invalidHome of [Gio.File.new_for_path('/home'), Gio.File.new_for_uri('sftp://other.invalid/')]) {
+    let refused = false;
+    try { login(invalidHome); } catch { refused = true; }
+    check(refused);
+}
+print('SFTP login folder tests passed');
+import {deviceGicon} from '../model.js';
+for (const device of ['Router', 'Wi-Fi']) {
+    const profile = {...p, device};
+    check(!showsProjectLink(profile) && showsProjectLink({...profile, showProjectLink:true}));
+    const icon = deviceGicon(profile);
+    check(icon instanceof Gio.FileIcon && icon.get_file().query_exists(null));
+    check(transfer(exportBook([profile]), false, []).added[0].device === device);
+}
+print('Router and Wi-Fi icons passed');
+check(deviceGicon({device: 'Workstation'}).get_file().get_basename() === 'device-computer-symbolic.svg');

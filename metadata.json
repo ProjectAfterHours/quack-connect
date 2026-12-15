@@ -1,0 +1,9 @@
+{
+  "uuid": "afterhours-ssh@project-afterhours",
+  "name": "Quack Connect",
+  "description": "A searchable SSH and WebDAV address book in the GNOME panel. Select SSH keys, certificates or agent authentication. Import and export address books. Group hosts, pin favorites and launch OpenSSH in GNOME Terminal or ddterm. Browse SFTP and WebDAV folders in Nautilus.",
+  "shell-version": ["50"],
+  "version": 14,
+  "version-name": "1.5.8",
+  "settings-schema": "org.gnome.shell.extensions.afterhours-ssh"
+}

@@ -1,0 +1,10 @@
+*.zip
+schemas/gschemas.compiled
+*.log
+*.pem
+*.key
+*.pub
+.env*
+Quack-Connect.json
+Afterhours-SSH.json
+Quack-Connect.csv
