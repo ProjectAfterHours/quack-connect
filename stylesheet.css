@@ -18,3 +18,10 @@
 .quack-count { font-size: 0.85em; border-radius: 99px; padding: 2px 8px; background-color: rgba(128,128,128,0.24); }
 .popup-menu-item.quack-member:ltr { padding-left: 1.6em; }
 .popup-menu-item.quack-member:rtl { padding-right: 1.6em; }
+
+/* Keep grouped rows rounded under the Shell submenu theme. */
+.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member,
+.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:hover,
+.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:focus,
+.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:active,
+.afterhours-menu .popup-sub-menu .popup-menu-item.afterhours-row.quack-member:selected { border-radius: 99px; }
