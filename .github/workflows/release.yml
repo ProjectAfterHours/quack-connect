@@ -1,0 +1,42 @@
+name: Release
+# Push a tag such as v1.5.9 to build the extension and publish it as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gjs libglib2.0-bin zip unzip
+      - name: Check the tag matches metadata.json
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("metadata.json"))["version-name"])')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version-name $version in metadata.json" >&2
+            exit 1
+          fi
+      - run: sh build.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          zip=afterhours-ssh@project-afterhours.shell-extension.zip
+          sha256sum "$zip" > SHA256SUMS
+          version=${GITHUB_REF_NAME#v}
+          if head -n1 CHANGELOG.md | grep -qF "$version"; then
+            # Make the changelog's repository-relative links and images work on the release page.
+            sed -e "s#\(!\[[^]]*\]\)(\([^h#][^)]*\))#\1($BASE/raw/$GITHUB_REF_NAME/\2)#g" \
+                -e "s#\([^!]\[[^]]*\]\)(\([^h#][^)]*\))#\1($BASE/blob/$GITHUB_REF_NAME/\2)#g" \
+                CHANGELOG.md > notes.md
+            notes=(--notes-file notes.md)
+          else
+            notes=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" "$zip" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --title "Quack Connect $version" "${notes[@]}"

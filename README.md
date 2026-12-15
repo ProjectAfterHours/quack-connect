@@ -36,11 +36,13 @@ Playback requires gst-play-1.0 and an appropriate GStreamer decoder. The bundled
 
 Use GNOME Shell 50, GTK 4, libadwaita, OpenSSH at /usr/bin/ssh, and GNOME Terminal or the user-installed ddterm extension. The default terminal is GNOME Terminal. The optional ddterm launcher expects the standard ddterm@amezin.github.com user extension directory.
 
-Install the release zip with the following command.
+Download `afterhours-ssh@project-afterhours.shell-extension.zip` from the [latest release](https://github.com/ProjectAfterHours/quack-connect/releases/latest). Optionally download `SHA256SUMS` next to it and check the file with `sha256sum -c SHA256SUMS`. Then install it from the download folder.
 
     gnome-extensions install ./afterhours-ssh@project-afterhours.shell-extension.zip
 
-For upgrades, add --force after install. Start a fresh GNOME session after upgrading or if the new extension is missing, then enable Quack Connect in the Extensions app. To disable it, use the same switch.
+For upgrades, use `gnome-extensions install --force` with the newer zip. Log out and back in after installing or upgrading so GNOME Shell loads the new code. Then enable Quack Connect in the Extensions app, or run `gnome-extensions enable afterhours-ssh@project-afterhours`. To disable it, use the same switch.
+
+To build the zip yourself from a checkout instead, run `sh build.sh` (see Development below).
 
 ## Privacy and scope
 
