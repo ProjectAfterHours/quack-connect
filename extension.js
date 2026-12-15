@@ -287,20 +287,23 @@ export default class QuackConnect extends Extension {
     }
 
     terminalCommand(p) {
-        const terminal = this.settings.get_boolean('ddterm') ?
+        const ddterm = this.settings.get_boolean('ddterm');
+        const terminal = ddterm ?
             GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions',
                 'ddterm@amezin.github.com', 'bin', 'com.github.amezin.ddterm']) :
             GLib.find_program_in_path('gnome-terminal');
         if (!terminal || !GLib.file_test(terminal, GLib.FileTest.IS_EXECUTABLE) ||
             !GLib.file_test('/usr/bin/ssh', GLib.FileTest.IS_EXECUTABLE))
             throw Error('Terminal or OpenSSH unavailable');
-        const argv = command(p, terminal);
+        // command() returns [terminal, '--', '/usr/bin/ssh', ...ssh arguments].
+        const sshArgs = command(p, terminal).slice(3);
+        // ddterm otherwise names the tab after the program it starts.
+        const launcher = ddterm ? [terminal, `--title=SSH · ${p.name}`, '--'] : [terminal, '--'];
         const gjs = GLib.find_program_in_path('gjs');
         if (!this.settings.get_boolean('loss-alerts') || !gjs)
-            return argv;
-        // argv is [terminal, '--', '/usr/bin/ssh', ...ssh arguments]; session.js runs ssh itself.
+            return [...launcher, '/usr/bin/ssh', ...sshArgs];
         const watcher = this.dir.get_child('session.js').get_path();
-        return [terminal, '--', gjs, '-m', watcher, Gio.DBus.session.get_unique_name(), p.id, ...argv.slice(3)];
+        return [...launcher, gjs, '-m', watcher, Gio.DBus.session.get_unique_name(), p.id, ...sshArgs];
     }
 
     async launch(p, files = false) {
