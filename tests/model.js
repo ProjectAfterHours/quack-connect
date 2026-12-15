@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
-import {validate, command, search, groups, sftpUri, transfer, exportBook, deviceIcon, sshPeers, hasTransport, checkedSettings, showsProjectLink, loginUri, deviceGicon} from '../model.js';
+import {validate, command, search, groups, sftpUri, transfer, exportBook, deviceIcon, sshPeers, hasTransport, checkedSettings, showsProjectLink, loginUri, deviceGicon, mountFor} from '../model.js';
 const p = {id: '2ca5761a-b01a-446e-bccb-1629b6259b50', name: 'Switch', host: 'lab.example.invalid',
     group: 'Office', user: 'demo', port: '2222', favorite: false};
 function check(v) { if (!v) throw Error('Test failed'); }
@@ -111,3 +111,19 @@ for (const device of ['Router', 'Wi-Fi']) {
 }
 print('Router and Wi-Fi icons passed');
 check(deviceGicon({device: 'Workstation'}).get_file().get_basename() === 'device-computer-symbolic.svg');
+
+// mountFor() relies on GVfs to compare remote addresses.
+const vfsSchemes = Gio.Vfs.get_default().get_supported_uri_schemes();
+if (['sftp', 'davs'].every(scheme => vfsSchemes.includes(scheme))) {
+    const mounted = uri => ({get_root: () => Gio.File.new_for_uri(uri)});
+    const dav = {...p, protocol: 'davs', user: 'alice', host: 'files.example.invalid', port: '', path: '/webdav/Team/'};
+    const mounts = [mounted('davs://alice@files.example.invalid/webdav'), mounted('sftp://demo@lab.example.invalid:2222/')];
+    check(mountFor(mounts, dav) === mounts[0]);
+    check(mountFor(mounts, p) === mounts[1]);
+    for (const other of [{...dav, user: 'Alice'}, {...dav, user: ''}, {...dav, path: '/other/'}, {...p, port: '22'}, {...p, user: 'root'}])
+        check(mountFor(mounts, other) === null);
+    check(mountFor([], p) === null);
+    print('Mounted connection matching passed');
+} else {
+    print('Mounted connection matching skipped: GVfs sftp/davs support unavailable');
+}

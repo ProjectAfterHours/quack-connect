@@ -231,3 +231,13 @@ export function loginUri(mount) {
         throw Error('Missing SFTP login directory.');
     return home.get_uri();
 }
+
+// The mount that holds the connection's Files location, or null when it is not mounted.
+// GVfs compares the whole address, so the username and its case must match.
+export function mountFor(mounts, p) {
+    const location = Gio.File.new_for_uri(filesUri(p));
+    return mounts.find(mount => {
+        const root = mount.get_root();
+        return location.equal(root) || location.has_prefix(root);
+    }) ?? null;
+}

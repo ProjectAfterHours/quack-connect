@@ -10,7 +10,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playQuack} from './alerts.js';
-import {isDav, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport, deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri} from './model.js';
+import {isDav, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport, deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri, mountFor} from './model.js';
 
 export default class QuackConnect extends Extension {
     enable() {
@@ -112,6 +112,11 @@ export default class QuackConnect extends Extension {
         this.settings.connectObject('changed::profiles', () => {
             if (menu.isOpen) this.render();
         }, this.button);
+        // Show or hide the eject buttons while the menu is open.
+        const mountsChanged = () => {
+            if (menu.isOpen) this.render();
+        };
+        Gio.VolumeMonitor.get().connectObject('mount-added', mountsChanged, 'mount-removed', mountsChanged, this.button);
         Main.panel.addToStatusArea(this.uuid, this.button, 0, this.settings.get_string('position'));
     }
 
@@ -200,6 +205,7 @@ export default class QuackConnect extends Extension {
         }
         const q = this.entry.get_text().trim();
         const items = [];
+        const mounts = Gio.VolumeMonitor.get().get_mounts();
         const host = (p, recent = false, parent = this.section) => () => {
 
             const row = new PopupMenu.PopupBaseMenuItem();
@@ -235,6 +241,9 @@ export default class QuackConnect extends Extension {
             actions.push(['Files', 'folder-symbolic', () => this.launch(p, true)]);
             if (showsProjectLink(p))
                 actions.push(['Mount or manage project', 'insert-link-symbolic', () => this.preferences(false, p)]);
+            const mount = mountFor(mounts, p);
+            if (mount)
+                actions.push(['Unmount', 'media-eject-symbolic', () => this.unmount(mount, p)]);
             for (const [label, icon, activate] of actions) {
                 const action = new St.Button({
                     child: new St.Icon({...(icon === "insert-link-symbolic" ?
@@ -396,6 +405,28 @@ export default class QuackConnect extends Extension {
         }
     }
 
+    // Like ejecting in Files: GNOME warns if applications still use the share.
+    async unmount(mount, p) {
+        if (this.unmountRequest) return;
+        const request = new Gio.Cancellable();
+        const prompt = new ShellMountOperation(mount);
+        this.unmountRequest = request;
+        try {
+            await new Promise((resolve, reject) => {
+                mount.unmount_with_operation(Gio.MountUnmountFlags.NONE, prompt.mountOp, request, (source, result) => {
+                    try { resolve(source.unmount_with_operation_finish(result)); }
+                    catch (e) { reject(e); }
+                });
+            });
+        } catch (e) {
+            if (!request.is_cancelled() && !(e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.FAILED_HANDLED)))
+                Main.notify('Quack Connect', `Could not unmount ${p.name}. ${e.message}`);
+        } finally {
+            prompt.close();
+            if (this.unmountRequest === request) this.unmountRequest = null;
+        }
+    }
+
     disable() {
         Gio.DBus.session.signal_unsubscribe(this.lossSignal);
         Gio.DBus.system.signal_unsubscribe(this.sleepSignal);
@@ -408,6 +439,8 @@ export default class QuackConnect extends Extension {
         this.terminalRequest = null;
         this.filePrompt?.close();
         this.filePrompt = null;
+        this.unmountRequest?.cancel();
+        this.unmountRequest = null;
         this.pendingPrefs?.cancel();
         this.pendingPrefs = null;
         this.snapshot?.cancel();
