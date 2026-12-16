@@ -26,5 +26,10 @@
 .quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:active,
 .quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:selected { border-radius: 99px; }
 
+/* Popup themes such as Blur my Shell draw an open group's background on the submenu's inner
+   box with square top corners. Round all four corners in this menu only. */
+.quack-menu .quack-scroll .popup-sub-menu,
+.quack-menu .quack-scroll .popup-sub-menu > StBoxLayout { border-radius: 18px; }
+
 /* About eight connection rows; longer lists scroll. */
 .quack-scroll { max-height: 26em; }

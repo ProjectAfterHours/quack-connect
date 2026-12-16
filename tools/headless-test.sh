@@ -9,6 +9,8 @@
 #                      to patch the test copy, e.g. to log with console.log()
 #                      lines starting with QUACKTEST
 # Set MONITOR=WIDTHxHEIGHT to change the virtual screen (default 1280x800).
+# Set EXTRA_EXTENSIONS to space-separated UUIDs from ~/.local/share/gnome-shell/extensions to
+# load alongside, and EXTRA_DCONF to a `dconf dump /` style file for their settings.
 # Run `sh build.sh` first. Requires gnome-shell, dbus-run-session and unzip.
 set -eu
 cd "$(dirname "$0")/.."
@@ -30,10 +32,17 @@ mkdir -p "$dir"
 unzip -q "$zip" -d "$dir"
 glib-compile-schemas "$dir/schemas"
 [ -n "${2:-}" ] && python3 -I "$2" "$dir/extension.js"
+enabled="'$uuid'"
+for extra in ${EXTRA_EXTENSIONS:-}; do
+    cp -r "$HOME/.local/share/gnome-shell/extensions/$extra" "$tmp/data/gnome-shell/extensions/"
+    enabled="$enabled, '$extra'"
+done
+[ -n "${EXTRA_DCONF:-}" ] && cp "$EXTRA_DCONF" "$tmp/extra.dconf"
 printf '%s' "$profiles" > "$tmp/profiles.json"
 cat > "$tmp/session.sh" <<EOF
 gsettings set org.gnome.shell disable-user-extensions false
-gsettings set org.gnome.shell enabled-extensions "['$uuid']"
+gsettings set org.gnome.shell enabled-extensions "[$enabled]"
+[ -f "$tmp/extra.dconf" ] && dconf load / < "$tmp/extra.dconf"
 gsettings --schemadir "$dir/schemas" set org.gnome.shell.extensions.quack-connect profiles "\$(cat "$tmp/profiles.json")"
 gnome-shell --headless --wayland --virtual-monitor ${MONITOR:-1280x800} > "$tmp/shell.log" 2>&1 &
 pid=\$!
