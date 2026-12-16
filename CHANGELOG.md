@@ -29,7 +29,9 @@ The new version installs as a separate extension and starts with an empty addres
 - **Project folders:** the chooser starts at the connection's path and can go up to the top of the share. Unmounting keeps the selected project folder, so the chain link returns to it after remounting.
 - **ddterm:** SSH launches work when ddterm is not already running (ddterm 64.1 otherwise crashes on a cold start with a command), and tabs are titled `SSH · <connection name>`.
 - **Scrolling list:** the panel menu shows every connection in one scrolling list instead of pages of six with a More connections button. Keyboard navigation scrolls the focused row into view.
+- **Groups:** an open group keeps its full height and rounded corners on short screens and under Blur my Shell's popup styles, and the list still scrolls with the pointer over it.
 - Manage Connections uses Quack's own chain icon instead of the icon theme's link icon.
+- `tools/headless-test.sh` loads a build into an isolated headless GNOME Shell, optionally with other extensions, for testing without touching your session.
 - README: troubleshooting for repeated WebDAV sign-in prompts, including username case and applications that restore old tabs.
 
 ## Installation
