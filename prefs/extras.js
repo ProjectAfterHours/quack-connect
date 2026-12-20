@@ -347,7 +347,7 @@ async function ensureMount(window, root, cancel) {
 }
 
 export async function browseRemote(window, profile, cancel) {
-    if (!hasPath(profile)) throw Error('Choose WebDAV or FTP first.');
+    if (!hasPath(profile)) throw Error('Choose WebDAV, FTP or SMB first.');
     const uri = filesUri(profile);
     const {mount} = await ensureMount(window, Gio.File.new_for_uri(uri), cancel);
     if (cancel.is_cancelled()) return null;

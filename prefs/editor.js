@@ -282,6 +282,8 @@ export function fill(window, settings) {
             else if (!isEncrypted(kind))
                 fields.description = `${isDav(kind) ? 'HTTP' : 'FTP'} is unencrypted. Passwords and files may be exposed. ` +
                     `Use ${isDav(kind) ? 'HTTPS' : 'FTPS'} when available.`;
+            else if (kind.protocol === 'smb')
+                fields.description = 'Enter the server and a share such as /Public/. GNOME handles sign-in.';
             else
                 fields.description = `Enter the server and a starting folder such as ${isDav(kind) ? '/webdav/' : '/'}. ` +
                     'GNOME handles certificates and sign-in.' + (isDav(kind) ? '' : ' Leave the username blank for anonymous FTP.');

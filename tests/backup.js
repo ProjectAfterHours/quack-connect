@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {exportFull, prepareFull, restoreFull, snapshot} from '../prefs/backup.js';
 import {importBook, exportCsv} from '../prefs/csv.js';
-import {filesUri, command, sftpUri, search, exportBook, methodName, isEncrypted, defaultPort} from '../model.js';
+import {filesUri, command, sftpUri, search, exportBook, methodName, isEncrypted, defaultPort, familyName} from '../model.js';
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory') throw Error('Use an isolated settings backend');
 const s = Gio.Settings.new('org.gnome.shell.extensions.quack-connect');
 const list = importBook(new TextDecoder().decode(GLib.file_get_contents('Quack-Test.csv')[1]), []).added;
@@ -111,3 +111,25 @@ const crossed = JSON.parse(ftpFull);
 crossed.profiles[0].project = 'dav:host=ftp.example.invalid/Projects';
 rejects(() => prepareFull(crossed));
 print('FTP and FTPS URI, validation, CSV, JSON and backup tests passed');
+
+const smb = {...ftp, name: 'Team Share', user: 'alice', protocol: 'smb', host: 'nas.example.invalid', path: '/Public/demo/'};
+check(filesUri(smb) === 'smb://alice@nas.example.invalid/Public/demo/');
+check(filesUri({...smb, user: 'LAB;alice', port: '1445'}) === 'smb://LAB%3Balice@nas.example.invalid:1445/Public/demo/');
+check(methodName(smb) === 'SMB (Windows share)' && familyName(smb) === 'SMB' && defaultPort(smb) === '445');
+check(isEncrypted(smb) && search([smb], 'smb share').length === 1);
+rejects(() => command(smb, 'terminal'));
+for (const change of [{path: '/'}, {path: '//Public'}, {auth: 'key'}, {sftp: false}])
+    rejects(() => filesUri({...smb, ...change}));
+for (const text of [exportCsv([smb]), exportBook([smb])])
+    check(filesUri(importBook(text, []).added[0]) === filesUri(smb));
+check(importBook('Name,Host,Protocol\nNo share,nas.example.invalid,SMB', []).errors.length === 1);
+s.set_string('profiles', JSON.stringify([smb]));
+s.set_strv('recent', [smb.id]);
+const smbFolder = GLib.get_user_runtime_dir() + '/gvfs/smb-share:server=nas.example.invalid,share=public,user=alice/demo';
+s.set_value('project-paths', new GLib.Variant('a{ss}', {[smb.id]: smbFolder}));
+const smbPlan = prepareFull(JSON.parse(exportFull(s)));
+check(smbPlan.paths[smbPlan.profiles[0].id] === smbFolder);
+const smbCrossed = JSON.parse(exportFull(s));
+smbCrossed.profiles[0].project = ftpFolder.slice(ftpFolder.indexOf('/gvfs/') + 6);
+rejects(() => prepareFull(smbCrossed));
+print('SMB URI, validation, CSV, JSON and backup tests passed');

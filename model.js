@@ -3,9 +3,9 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 // GVfs URI schemes. New types are appended so stored editor indexes stay valid.
-export const protocols = ['ssh', 'davs', 'dav', 'ftps', 'ftpis', 'ftp'];
-export const protocolNames = ['SSH / SFTP', 'WebDAV (HTTPS)', 'WebDAV (HTTP)', 'FTPS (explicit TLS)', 'FTPS (implicit TLS)', 'FTP'];
-const defaultPorts = {ssh: '22', davs: '443', dav: '80', ftps: '21', ftpis: '990', ftp: '21'};
+export const protocols = ['ssh', 'davs', 'dav', 'ftps', 'ftpis', 'ftp', 'smb'];
+export const protocolNames = ['SSH / SFTP', 'WebDAV (HTTPS)', 'WebDAV (HTTP)', 'FTPS (explicit TLS)', 'FTPS (implicit TLS)', 'FTP', 'SMB (Windows share)'];
+const defaultPorts = {ssh: '22', davs: '443', dav: '80', ftps: '21', ftpis: '990', ftp: '21', smb: '445'};
 
 // Gio.File is an interface implemented by several private classes, so Gio._promisify()
 // cannot patch it reliably. Wrap each async call instead.
@@ -27,9 +27,9 @@ export function isFtp(p) {
     return p.protocol === 'ftps' || p.protocol === 'ftpis' || p.protocol === 'ftp';
 }
 
-// WebDAV and FTP connections open a remote folder in Files; only SSH has a terminal.
+// WebDAV, FTP and SMB connections open a remote folder in Files; only SSH has a terminal.
 export function hasPath(p) {
-    return isDav(p) || isFtp(p);
+    return isDav(p) || isFtp(p) || p.protocol === 'smb';
 }
 
 export function isEncrypted(p) {
@@ -42,7 +42,7 @@ export function defaultPort(p) {
 
 // Short name for dialogs, such as "WebDAV project" or "FTP share".
 export function familyName(p) {
-    return isDav(p) ? 'WebDAV' : isFtp(p) ? 'FTP' : 'SFTP';
+    return isDav(p) ? 'WebDAV' : isFtp(p) ? 'FTP' : p.protocol === 'smb' ? 'SMB' : 'SFTP';
 }
 
 export function validate(p) {
@@ -52,10 +52,12 @@ export function validate(p) {
         if (typeof p.path !== 'string' || !p.path.startsWith('/') || p.path.length > 2048 ||
             /[\x00-\x1f\x7f]/.test(p.path) || p.path.split('/').some(part => part === '.' || part === '..'))
             throw Error('Enter an absolute remote path such as / or /webdav/ without dot segments.');
+        if (p.protocol === 'smb' && !/^\/[^/]/.test(p.path))
+            throw Error('Start the path with the share name, such as /Public/.');
         if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor || p.sftp !== undefined)
             throw Error(`${familyName(p)} uses GNOME sign-in. Remove SSH options.`);
     } else if (p?.path !== undefined) {
-        throw Error('Choose WebDAV or FTP to use a remote path.');
+        throw Error('Choose WebDAV, FTP or SMB to use a remote path.');
     }
     for (const field of ['id', 'name', 'host', 'user', 'port', 'group']) {
         if (typeof p?.[field] !== 'string' || /[\x00-\x1f\x7f]/.test(p[field]))

@@ -137,6 +137,11 @@ if (['sftp', 'davs'].every(scheme => vfsSchemes.includes(scheme))) {
     const ftpMount = mounted('ftps://quackftp@ftp.example.invalid/');
     check(mountFor([ftpMount], ftp) === ftpMount);
     check(mountFor([ftpMount], {...ftp, protocol: 'ftp'}) === null && mountFor([ftpMount], {...ftp, protocol: 'ftpis'}) === null);
+    if (vfsSchemes.includes('smb')) {
+        const smb = {...ftp, protocol: 'smb', user: 'LAB;alice', host: 'nas.example.invalid', path: '/Public/demo/'};
+        const smbMount = mounted('smb://LAB;alice@nas.example.invalid/public');
+        check(mountFor([smbMount], smb) === smbMount && mountFor([smbMount], {...smb, user: 'alice'}) === null);
+    }
     print('Mounted connection matching passed');
 } else {
     print('Mounted connection matching skipped: GVfs sftp/davs support unavailable');

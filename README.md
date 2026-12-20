@@ -4,7 +4,7 @@
 
 **Connect. Mount. Create.** A Project After Hours extension.
 
-Quack Connect supports SSH, SFTP, WebDAV, FTP and FTPS. Version 1.6.0 has a new extension ID. If you used 1.5.x (Afterhours SSH), see [Upgrading from 1.5.x](#upgrading-from-15x).
+Quack Connect supports SSH, SFTP, WebDAV, FTP, FTPS and SMB. Version 1.6.0 has a new extension ID. If you used 1.5.x (Afterhours SSH), see [Upgrading from 1.5.x](#upgrading-from-15x).
 
 A local connection manager for GNOME Shell 50. Select the monochrome duck icon on the top panel and choose New Connection. Give it a name and a host, IP address, or existing OpenSSH alias. Leave the user and port empty to inherit SSH defaults. Choose an existing group or type a new group name to organize entries and mark favorites to pin them above the folders.
 
@@ -48,6 +48,10 @@ Choose one of three FTP types in New Connection:
 | **FTP** | None. Passwords and files cross the network in clear text | 21 |
 
 Enter the server, a starting folder such as `/` and your username. Leave the username blank for anonymous FTP; GNOME offers an anonymous sign-in. FTP connections work like WebDAV: the row opens the folder in Files, **Browse…** picks the starting folder, the chain button manages a project folder and copies its local path, and the eject button unmounts. FTP has no terminal. GNOME handles certificates and sign-in, so a self-signed FTPS certificate is confirmed in a GNOME dialog. The [troubleshooting notes](#troubleshooting-repeated-webdav-sign-in-prompts) for repeated prompts apply to FTP too. Prefer FTPS; plain FTP shows a warning icon.
+
+## SMB (Windows and Samba shares)
+
+Choose **SMB (Windows share)** in New Connection for a Windows, Samba or NAS share. Enter the server and a path that starts with the share name, such as `/Public/` or `/Public/Projects/`. The default port is 445. SMB connections work like WebDAV and FTP: the row opens the share in Files, the chain button manages a project folder and copies its local path, and the eject button unmounts. GNOME asks for the username, domain and password, and can remember them in the keyring. To save a domain account in Quack, enter the username as `DOMAIN;username`. This requires the GVfs SMB backend (gvfs-backends on Ubuntu). Whether traffic is signed or encrypted depends on the server's SMB settings.
 
 ## SSH disconnect alerts
 
@@ -117,7 +121,7 @@ Open **Preferences → Address Book Tools**. Choose **Download CSV Template** fo
 
 | Column | Values |
 | --- | --- |
-| Protocol, Path | Use `ssh` (default), `davs` (WebDAV over HTTPS), `dav` (WebDAV over HTTP), `ftps` (explicit TLS), `ftpis` (implicit TLS) or `ftp`. WebDAV and FTP paths start with / and default to /. |
+| Protocol, Path | Use `ssh` (default), `davs` (WebDAV over HTTPS), `dav` (WebDAV over HTTP), `ftps` (explicit TLS), `ftpis` (implicit TLS), `ftp` or `smb`. WebDAV and FTP paths start with / and default to /. SMB paths start with the share name, such as /Public/. |
 | Name, Host | Unique display name and host, IP or SSH alias |
 | Username, Port | Blank uses protocol defaults. Ports range from 1 to 65535. |
 | Group | Blank leaves the entry ungrouped. |
@@ -146,7 +150,7 @@ Enable **Show Existing SSH Transport** on a numeric IP profile. When you open th
 
 The two-arrow transport icon means a visible ssh process has an established TCP socket to the same IP and port (22 when blank). Profiles sharing that endpoint may share the badge. It cannot confirm authentication, tunnel health or which user is connected. Reopen the menu to refresh. A missing badge says nothing about availability. Hostnames, aliases, jump hosts, port overrides and restricted process visibility can prevent a match.
 
-### SFTP, WebDAV and FTP project folders
+### SFTP, WebDAV, FTP and SMB project folders
 
 In New Connection or Edit Connection, **Show Project Link** controls the chain icon in both the panel and Preferences. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
 

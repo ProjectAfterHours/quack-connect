@@ -16,13 +16,14 @@ function requireValid(ok) {
     if (!ok) throw Error('Invalid full backup. No settings were changed.');
 }
 
-// GVfs names FUSE folders after the mount type, such as sftp:host=… or ftps:host=….
+// GVfs names FUSE folders after the mount type, such as sftp:host=… or smb-share:server=….
 function fuseType(profile) {
-    return isDav(profile) ? /^davs?:/ : isFtp(profile) ? /^(?:ftp|ftps|ftpis):/ : /^sftp:/;
+    return isDav(profile) ? /^davs?:/ : isFtp(profile) ? /^(?:ftp|ftps|ftpis):/ :
+        profile.protocol === 'smb' ? /^smb-share:/ : /^sftp:/;
 }
 
 function checkFolder(path) {
-    requireValid(typeof path === 'string' && /^(?:sftp|davs?|ftp|ftps|ftpis):[^/]+/.test(path) &&
+    requireValid(typeof path === 'string' && /^(?:sftp|davs?|ftp|ftps|ftpis|smb-share):[^/]+/.test(path) &&
         !/[\x00-\x1f\x7f]/.test(path) && GLib.canonicalize_filename(root + path, '/') === root + path);
 }
 
