@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Console Lines: find, set up, identify, rename and clear the lines of a terminal server.
-// Every change shows the exact IOS commands first, and the router password lives only for the
-// action that asked for it.
+// Every change shows the exact IOS commands first. Logins are saved only in GNOME Keyring, and
+// only when Remember is on.
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import {message} from './extras.js';
 import {read, savedLines} from '../model.js';
 import {
-    findLines, writeConfig, runCommands, setupCommands, nameCommands, identify, states, NAME
+    findLines, writeConfig, runCommands, setupCommands, nameCommands, identify, states, NAME, LoginError
 } from './router.js';
+import {lookup, store, forget, parseLogin, deviceLogin} from '../secrets.js';
 
 // Results that need someone to look at the device.
 const attention = ['login', 'refused', 'failed', 'speed', 'output', 'left'];
@@ -32,24 +33,43 @@ function boxed(...rows) {
     return list;
 }
 
-async function askPassword(parent, profile) {
-    const entry = new Adw.PasswordEntryRow({title: 'Password', activates_default: true});
-    const ok = await ask(parent, 'Router Password',
-        `Quack logs in to ${profile.host} as ${profile.user} for this action only and does not save the password.`,
-        boxed(entry), 'Continue');
-    return ok ? entry.text : null;
+function keyringWarning(error) {
+    console.warn(`Quack Connect: GNOME Keyring: ${error.message}`);
 }
 
-// Asked only after Identify found devices sitting at their own login prompt.
-async function askDeviceLogin(parent, lines) {
+function remember(subtitle) {
+    return new Adw.SwitchRow({title: 'Remember', subtitle, active: true});
+}
+
+// The saved router password, or one typed now and saved when Remember is on.
+async function routerPassword(parent, profile) {
+    // Without GNOME Keyring, Quack asks every time, as it would with nothing saved.
+    const saved = await lookup(profile.id, 'router').catch(() => null);
+    if (saved !== null) return saved;
+    const entry = new Adw.PasswordEntryRow({title: 'Password', activates_default: true});
+    const keep = remember('Save it in GNOME Keyring, so opening a line logs in by itself');
+    if (!await ask(parent, 'Router Password', `Log in to ${profile.host} as ${profile.user}.`, boxed(entry, keep),
+        'Continue')) return null;
+    if (keep.active)
+        await store(profile.id, 'router', '', `${profile.name} router login`, entry.text).catch(keyringWarning);
+    return entry.text;
+}
+
+// Asked only after Identify found devices at their own login prompt with no saved login.
+async function askDeviceLogin(parent, profile, lines) {
     const user = new Adw.EntryRow({title: 'Username'});
     const password = new Adw.PasswordEntryRow({title: 'Password', activates_default: true});
+    const keep = remember('Save it as the default device login in GNOME Keyring');
     const names = lines.map(line => line.name || line.port).join(', ');
-    const ok = await ask(parent, `${lines.length} Device${lines.length > 1 ? 's' : ''} Ask for a Login`,
+    if (!await ask(parent, `${lines.length} Device${lines.length > 1 ? 's' : ''} Ask for a Login`,
         `Quack reached ${names}, and they show their own login prompt. Enter their login to read their ` +
-        'names. Quack logs in once, reads the prompt and logs out, and does not save the login.',
-        boxed(user, password), 'Log In');
-    return ok ? {user: user.text.trim(), password: password.text} : null;
+        'names. Quack logs in once, reads the prompt and logs out.', boxed(user, password, keep), 'Log In')) return null;
+    const login = {user: user.text.trim(), password: password.text};
+    if (keep.active) {
+        await store(profile.id, 'device', '', `${profile.name} default device login`, JSON.stringify(login))
+            .catch(keyringWarning);
+    }
+    return login;
 }
 
 function confirmCommands(parent, profile, heading, lines) {
@@ -86,9 +106,8 @@ export function openLines(window, profile, settings) {
     view.content = page;
     dialog.child = view;
 
-    const tools = new Adw.PreferencesGroup({description: 'Quack reads the lines from the router, shows ' +
-        'every configuration change before sending it, and asks for the router password each time. ' +
-        'To send a break on a console, press Enter, then type ~break.'});
+    const tools = new Adw.PreferencesGroup({description: 'Quack reads the lines from the router and shows ' +
+        'every configuration change before sending it. To send a break on a console, press Enter, then type ~break.'});
     page.add(tools);
     const find = new Adw.ButtonRow({title: 'Find Lines', start_icon_name: 'view-refresh-symbolic'});
     const setup = new Adw.ButtonRow({title: 'Set Up Lines…', start_icon_name: 'emblem-system-symbolic'});
@@ -96,6 +115,46 @@ export function openLines(window, profile, settings) {
     const hide = new Adw.SwitchRow({title: 'Hide Silent Lines',
         subtitle: 'Unnamed lines that have not answered Identify', active: true});
     for (const row of [find, setup, probe, hide]) tools.add(row);
+
+    const logins = new Adw.PreferencesGroup({title: 'Logins', description: 'Saved in GNOME Keyring. ' +
+        'Opening a line from the menu uses them, so you go straight to the device.'});
+    page.add(logins);
+    const routerRow = new Adw.ActionRow({title: 'Router Password'});
+    const deviceRow = new Adw.ActionRow({title: 'Default Device Login', activatable: true});
+    const forgetRouter = new Gtk.Button({label: 'Forget', valign: Gtk.Align.CENTER});
+    const forgetDevice = new Gtk.Button({label: 'Forget', valign: Gtk.Align.CENTER});
+    routerRow.add_suffix(forgetRouter);
+    deviceRow.add_suffix(forgetDevice);
+    deviceRow.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+    logins.add(routerRow);
+    logins.add(deviceRow);
+    async function showLogins() {
+        let router, device;
+        try {
+            router = await lookup(profile.id, 'router');
+            device = parseLogin(await lookup(profile.id, 'device', ''));
+        } catch (error) {
+            logins.sensitive = false;
+            logins.description = `GNOME Keyring is not available, so Quack asks for logins each time. ${error.message}`;
+            return;
+        }
+        routerRow.subtitle = router !== null ? 'Saved' : 'Not saved. Quack asks when it needs it.';
+        forgetRouter.visible = router !== null;
+        deviceRow.subtitle = device ? `Saved for ${device.user || 'a password only'}` :
+            'For devices that ask for their own login. The pencil sets a login for one line.';
+        forgetDevice.visible = !!device;
+    }
+    forgetRouter.connect('clicked', () => forget(profile.id, 'router').then(showLogins).catch(logError));
+    forgetDevice.connect('clicked', () => forget(profile.id, 'device', '').then(showLogins).catch(logError));
+    deviceRow.connect('activated', () => run(async () => {
+        const saved = parseLogin(await lookup(profile.id, 'device', ''));
+        const user = new Adw.EntryRow({title: 'Username', text: saved?.user ?? ''});
+        const password = new Adw.PasswordEntryRow({title: saved ? 'Password (leave empty to keep)' : 'Password'});
+        if (!await ask(dialog, 'Default Device Login', 'Used for every line that asks for a login, ' +
+            'unless the line has its own.', boxed(user, password), 'Save')) return;
+        const login = {user: user.text.trim(), password: password.text || saved?.password || ''};
+        await store(profile.id, 'device', '', `${profile.name} default device login`, JSON.stringify(login));
+    }));
     // GNOME's busy indicator, shown while Quack talks to the router.
     const spinner = new Adw.Spinner({visible: false});
     const list = new Adw.PreferencesGroup({title: 'Lines', header_suffix: spinner});
@@ -136,9 +195,9 @@ export function openLines(window, profile, settings) {
             if (line.note) details.push(line.note);
             const row = new Adw.ActionRow({title: line.name || line.port, subtitle: details.join(' · '),
                 use_markup: false, subtitle_lines: 2});
-            const rename = new Gtk.Button({icon_name: 'document-edit-symbolic', tooltip_text: 'Rename',
+            const rename = new Gtk.Button({icon_name: 'document-edit-symbolic', tooltip_text: 'Edit Name and Login',
                 valign: Gtk.Align.CENTER, css_classes: ['flat']});
-            rename.connect('clicked', () => renameLine(line));
+            rename.connect('clicked', () => editLine(line));
             row.add_suffix(rename);
             if (line.inUse) {
                 const clear = new Gtk.Button({icon_name: 'edit-clear-symbolic', tooltip_text: 'Clear Line',
@@ -152,19 +211,27 @@ export function openLines(window, profile, settings) {
         status(summary());
     }
 
+    function logError(error) {
+        message(dialog, 'Console Lines', error.message);
+    }
     function run(work) {
         if (running) return;
         const cancel = running = new Gio.Cancellable();
         for (const row of [find, setup, probe]) row.sensitive = false;
         spinner.visible = true;
-        Promise.resolve().then(() => work(cancel)).catch(error => {
-            if (!cancel.is_cancelled()) message(dialog, 'Console Lines', error.message);
+        Promise.resolve().then(() => work(cancel)).catch(async error => {
+            if (cancel.is_cancelled()) return;
+            // A refused router password is never kept for the next attempt.
+            if (error instanceof LoginError && error.refused && await forget(profile.id, 'router').catch(() => false))
+                error.message += ' Quack forgot the saved router password.';
+            logError(error);
         }).finally(() => {
             running = null;
             if (cancel.is_cancelled()) return;
             spinner.visible = false;
             for (const row of [find, setup, probe]) row.sensitive = true;
             render();
+            showLogins();
         });
     }
     function needLines() {
@@ -172,7 +239,7 @@ export function openLines(window, profile, settings) {
     }
 
     find.connect('activated', () => run(async () => {
-        const password = await askPassword(dialog, profile);
+        const password = await routerPassword(dialog, profile);
         if (password === null) return;
         status('Reading lines…');
         lines = merge(await findLines(profile, password));
@@ -185,7 +252,7 @@ export function openLines(window, profile, settings) {
         const commands = setupCommands(lines);
         if (!commands.length) throw Error('All lines are set up. Find Lines again if the router changed.');
         if (!await confirmCommands(dialog, profile, 'Set Up Lines?', commands)) return;
-        const password = await askPassword(dialog, profile);
+        const password = await routerPassword(dialog, profile);
         if (password === null) return;
         status('Setting up lines…');
         const wanted = lines.filter(line => !line.ready).map(line => line.port);
@@ -198,24 +265,27 @@ export function openLines(window, profile, settings) {
 
     probe.connect('activated', () => run(async cancel => {
         needLines();
-        const password = await askPassword(dialog, profile);
+        const password = await routerPassword(dialog, profile);
         if (password === null) return;
         status('Reading lines…');
         // Read again first, so lines someone connected to since are left alone.
         lines = merge(await findLines(profile, password));
+        // Saved logins answer login prompts right away; a line's own login wins over the default.
+        const saved = new Map();
+        for (const line of lines) saved.set(line.port, await deviceLogin(profile.id, line.port).catch(() => null));
         const results = await identify(profile, lines, password,
-            done => status(`Checked ${done} of ${lines.length} lines…`), cancel);
+            done => status(`Checked ${done} of ${lines.length} lines…`), cancel, line => saved.get(line.port));
         if (cancel.is_cancelled()) return;
         const apply = (line, result) => ({...line, state: result.state, detected: result.name, note: result.note});
         lines = lines.map(line => apply(line, results.get(line.port) ?? {}));
         save();
         render();
-        // Only devices that asked for a login get one, and only if you give it.
+        // Devices still at a login prompt had no saved login. Ask once, and only for them.
         const locked = lines.filter(line => line.state === 'login');
-        const device = locked.length ? await askDeviceLogin(dialog, locked) : null;
+        const device = locked.length ? await askDeviceLogin(dialog, profile, locked) : null;
         if (device) {
             const again = await identify(profile, locked, password,
-                done => status(`Logged in to ${done} of ${locked.length} devices…`), cancel, device);
+                done => status(`Logged in to ${done} of ${locked.length} devices…`), cancel, () => device);
             if (cancel.is_cancelled()) return;
             lines = lines.map(line => again.has(line.port) ? apply(line, again.get(line.port)) : line);
             save();
@@ -237,18 +307,32 @@ export function openLines(window, profile, settings) {
         }
     }));
 
-    function renameLine(line) {
+    // The name is the line's location on the router; the login is this line's own device login.
+    function editLine(line) {
         run(async () => {
-            const entry = new Adw.EntryRow({title: 'Name', text: line.name || line.detected || '', activates_default: true});
-            if (!await ask(dialog, `Rename ${line.port}`, 'Leave the name empty to remove it.', boxed(entry), 'Continue'))
-                return;
-            const commands = nameCommands([[line.port, entry.text.trim()]]);
+            const saved = parseLogin(await lookup(profile.id, 'device', line.port));
+            const name = new Adw.EntryRow({title: 'Name', text: line.name || line.detected || ''});
+            const user = new Adw.EntryRow({title: 'Device Username', text: saved?.user ?? ''});
+            const password = new Adw.PasswordEntryRow({title: saved ? 'Device Password (leave empty to keep)' :
+                'Device Password', activates_default: true});
+            if (!await ask(dialog, `Edit ${line.name || line.port}`, `${line.port}, line ${line.tty}. The name is ` +
+                'saved on the router. Leave the username empty to use the default device login.',
+                boxed(name, user, password), 'Save')) return;
+            if (user.text.trim()) {
+                const login = {user: user.text.trim(), password: password.text || saved?.password || ''};
+                await store(profile.id, 'device', line.port, `${profile.name} ${line.port} device login`,
+                    JSON.stringify(login));
+            } else if (saved) {
+                await forget(profile.id, 'device', line.port);
+            }
+            if (name.text.trim() === line.name) return;
+            const commands = nameCommands([[line.port, name.text.trim()]]);
             if (!await confirmCommands(dialog, profile, 'Rename Line?', commands)) return;
-            const password = await askPassword(dialog, profile);
-            if (password === null) return;
+            const routerLogin = await routerPassword(dialog, profile);
+            if (routerLogin === null) return;
             status('Saving name…');
-            await writeConfig(profile, password, commands);
-            lines = merge(await findLines(profile, password));
+            await writeConfig(profile, routerLogin, commands);
+            lines = merge(await findLines(profile, routerLogin));
             save();
         });
     }
@@ -258,7 +342,7 @@ export function openLines(window, profile, settings) {
             if (!await ask(dialog, `Clear ${line.name || line.port}?`,
                 `This runs "clear line ${line.tty}" and disconnects whoever is using the line.`, null, 'Clear',
                 Adw.ResponseAppearance.DESTRUCTIVE)) return;
-            const password = await askPassword(dialog, profile);
+            const password = await routerPassword(dialog, profile);
             if (password === null) return;
             status('Clearing line…');
             const [output] = await runCommands(profile, password, [`clear line ${line.tty}`]);
@@ -272,5 +356,6 @@ export function openLines(window, profile, settings) {
     hide.connect('notify::active', render);
     dialog.connect('closed', () => running?.cancel());
     render();
+    showLogins();
     dialog.present(window);
 }

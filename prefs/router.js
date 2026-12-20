@@ -33,7 +33,12 @@ export const states = {
     left: 'Left alone', busy: 'In use', silent: 'No answer', output: 'Output, no prompt', unready: 'Not set up',
 };
 
-export class LoginError extends Error {}
+export class LoginError extends Error {
+    constructor(message, refused = false) {
+        super(message);
+        this.refused = refused;
+    }
+}
 
 // One ssh process; everything it prints is kept as text, one character per byte.
 class Session {
@@ -116,7 +121,7 @@ class Session {
         if (/Host key verification failed|IDENTIFICATION HAS CHANGED/.test(text))
             throw new LoginError("Quack does not know this router's host key. Open the router once from the menu and accept its key.");
         if (/Permission denied|Authentication failed|Too many authentication failures/i.test(text))
-            throw new LoginError('The router refused the login. Check the username and password.');
+            throw new LoginError('The router refused the login. Check the username and password.', true);
         if (/Could not resolve|Connection refused|timed out|No route to host|Network is unreachable/i.test(text))
             throw new LoginError('Could not reach the router.');
         throw new LoginError('The router did not accept the login.');
@@ -341,7 +346,8 @@ export async function probeLine(profile, line, password, device = null) {
 
 // Probes every ready line that is not in use, four at a time. The first line runs alone: if
 // the router refuses the password there, the run stops instead of trying it on every line.
-export async function identify(profile, lines, password, progress, cancel, device = null) {
+// loginFor(line) gives the device login to answer that line's login prompt with, or null.
+export async function identify(profile, lines, password, progress, cancel, loginFor = () => null) {
     const results = new Map();
     for (const line of lines) {
         if (!line.ready) results.set(line.port, {state: 'unready'});
@@ -350,14 +356,14 @@ export async function identify(profile, lines, password, progress, cancel, devic
     const queue = lines.filter(line => !results.has(line.port));
     if (queue.length) {
         const first = queue.shift();
-        results.set(first.port, await probeLine(profile, first, password, device));
+        results.set(first.port, await probeLine(profile, first, password, loginFor(first)));
         progress(results.size);
     }
     const worker = async () => {
         while (queue.length && !cancel.is_cancelled()) {
             const line = queue.shift();
             try {
-                results.set(line.port, await probeLine(profile, line, password, device));
+                results.set(line.port, await probeLine(profile, line, password, loginFor(line)));
             } catch (error) {
                 results.set(line.port, {state: 'failed', note: error.message});
             }

@@ -17,7 +17,9 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 - `session.js`: GJS watcher that runs ssh and reports dropped sessions over D-Bus. GSubprocess needs `STDIN_INHERIT` or ssh says "Pseudo-terminal will not be allocated".
 - `alerts.js`: quack sound (`quack.wav`, CC0; `quack-local.mp3` overrides).
 - `prefs.js` + `prefs/`: editor, extras (browser, project dialog, import/export), backup, csv, lines (Console Lines page) and router (IOS terminal-server sessions, parsers, Identify probe).
-- `askpass.js`: SSH_ASKPASS for router actions; prints the password Preferences put in that ssh process's environment.
+- `askpass.js`: SSH_ASKPASS for router actions; prints the password Preferences or `line.js` put in that ssh process's environment.
+- `secrets.js`: GNOME Keyring (libsecret) items for terminal-server logins: router password, default and per-line device logins. Never in settings or backups.
+- `line.js`: opens a console line; feeds the saved router password to ssh, answers the device login prompt once, then only copies bytes.
 - `tests/`: model, csv, console, session, backup.
 - Protocols all go through GVfs: `sftp`, `davs`/`dav`, `ftp`, `ftps` (explicit, 21), `ftpis` (implicit, 990), `smb` (path starts with the share; FUSE folder `smb-share:`). S3 was deliberately parked (would need rclone + GNOME Keyring).
 
@@ -31,7 +33,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 ## Rules for code
 
 - Target is extensions.gnome.org (not submitted yet). Follow gjs.guide/extensions/review-guidelines. Code must be clean, minimal and explainable line by line; reviewers reject "AI slop".
-- No `?.` on GErrors. Known items to justify at review: `session.js` spawns ssh; `ss` is spawned for the transport badge; `group.menu._needsScrollbar` is overridden per instance (commented); router actions pass the password to ssh via askpass and the environment (one action, never saved).
+- No `?.` on GErrors. Known items to justify at review: `session.js` spawns ssh; `ss` is spawned for the transport badge; `group.menu._needsScrollbar` is overridden per instance (commented); router actions pass the password to ssh via askpass and the environment; saved logins live only in GNOME Keyring; `line.js` answers one device login prompt.
 - Prove changes with evidence: test output, headless-test logs or screenshots, before/after.
 
 ## Known third-party quirks

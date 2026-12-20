@@ -7,6 +7,7 @@ import GObject from 'gi://GObject';
 import {playQuack} from '../alerts.js';
 import {browseRemote, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
 import {openLines} from './lines.js';
+import {forget} from '../secrets.js';
 import {
     protocolNames, protocols, hasPath, isDav, isEncrypted, defaultPort, familyName, filesUri,
     showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels,
@@ -463,6 +464,8 @@ export function fill(window, settings) {
                         throw Error('Settings are read-only.');
                     browsing?.cancel();
                     rememberProject(settings, id, null);
+                    // Terminal-server logins saved in GNOME Keyring go with the connection.
+                    forget(id).catch(e => console.warn(e.message));
                     finished = true;
                     settings.set_strv('recent', settings.get_strv('recent').filter(key => key !== id));
                     dialog.close();

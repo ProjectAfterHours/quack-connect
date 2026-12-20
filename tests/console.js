@@ -4,6 +4,7 @@ import {
 } from '../prefs/router.js';
 import GLib from 'gi://GLib';
 import {lineCommand, savedLines, validate, transfer, exportBook} from '../model.js';
+import {parseLogin} from '../secrets.js';
 
 function check(ok, what) { if (!ok) throw Error('Console check failed: ' + what); }
 function rejects(fn, what) {
@@ -139,6 +140,8 @@ Promise.all([catalyst, ios, passwordOnly, ftd].map(({session}) => logIn(session,
     check(r5.name === 'R5' && passwordOnly.sent[0] === 'p@ss w0rd\r', 'line password only');
     check(noName.state === 'output', 'prompt without a name');
     check(classify('\r\nfirepower login: ').name === 'firepower', 'hostname from a login prompt');
+    check(parseLogin('{"user":"cisco","password":"p w"}')?.user === 'cisco', 'saved device login');
+    check(parseLogin('{"user":"cisco"}') === null && parseLogin('router pw') === null, 'not a device login');
     print('Device login on request passed');
 }).catch(e => failures.push(e)).finally(() => loop.quit());
 loop.run();

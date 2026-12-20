@@ -210,10 +210,22 @@ export default class QuackConnect extends Extension {
         const q = this.entry.get_text().trim();
         const items = [];
         const mounts = Gio.VolumeMonitor.get().get_mounts();
+        // Lines named on the router or by Identify; the rest are managed in Preferences.
+        const consoleLines = p => p.terminalServer ? savedLines(this.settings, p.id)
+            .filter(line => line.ready && (line.name || line.detected)) : [];
         const host = (p, recent = false, parent = this.section) => () => {
-            const row = new PopupMenu.PopupBaseMenuItem();
+            const lines = consoleLines(p);
+            // At the top level a terminal server expands to show its lines. GNOME menus nest
+            // only one level, so inside a group its lines follow it as indented rows instead.
+            const expands = lines.length > 0 && parent === this.section;
+            const row = expands ? new PopupMenu.PopupSubMenuMenuItem('', false) : new PopupMenu.PopupBaseMenuItem();
+            // The submenu item's own label stays empty; the connection's details go before it
+            // and the action buttons after its expander, next to the arrow.
+            const place = child => expands ? row.insert_child_below(child, row.label) : row.add_child(child);
+            let after = expands ? row.label.get_next_sibling() : null;
+            if (expands) row.label.hide();
             if (parent !== this.section) row.add_style_class_name('quack-member');
-            row.add_child(new St.Icon({gicon: deviceGicon(p), style_class: 'popup-menu-icon'}));
+            place(new St.Icon({gicon: deviceGicon(p), style_class: 'popup-menu-icon'}));
             const box = new St.BoxLayout({vertical: true, style_class: 'quack-host'});
             const title = new St.BoxLayout({style_class: 'quack-title'});
             if (recent || p.favorite)
@@ -237,7 +249,7 @@ export default class QuackConnect extends Extension {
             const detail = (p.user ? p.user + '@' : '') + p.host + (p.port ? ' · ' + p.port : '') + (p.path ?? '');
             box.add_child(new St.Label({text: detail, style_class: 'quack-detail'}));
             box.x_expand = true;
-            row.add_child(box);
+            place(box);
             const actions = [];
             if (!hasPath(p))
                 actions.push(['Terminal', 'utilities-terminal-symbolic', () => this.launch(p)]);
@@ -259,34 +271,50 @@ export default class QuackConnect extends Extension {
                     this.button.menu.close();
                     activate();
                 });
-                row.add_child(action);
+                if (expands) {
+                    row.insert_child_above(action, after);
+                    after = action;
+                } else {
+                    row.add_child(action);
+                }
             }
-            row.connect('activate', () => this.launch(p));
             row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scroll, row));
             parent.addMenuItem(row);
+            if (!expands) {
+                row.connect('activate', () => this.launch(p));
+                for (const line of lines) consoleLine(p, line, parent, 'quack-line')();
+                return;
+            }
+            // Activating the row opens and closes its lines, as GNOME submenus do.
+            keepInList(row.menu);
+            for (const line of lines) consoleLine(p, line, row.menu)();
+            row.menu.addAction('Console Lines…', () => this.preferences(false, p, 'lines'));
+        };
+        // A submenu is its own St.ScrollView. The connection list already scrolls, so keep
+        // the submenu from scrolling on its own: it would swallow wheel events, and on short
+        // screens GNOME's scrolled mode shrinks it to nothing inside the list.
+        const keepInList = menu => {
+            menu.actor.enable_mouse_scrolling = false;
+            menu._needsScrollbar = () => false;
         };
         // A console line of a terminal server; activating it opens the device's console.
-        const consoleLine = (p, line, parent = this.section) => () => {
+        const consoleLine = (p, line, parent = this.section, style = 'quack-member') => () => {
             const row = new PopupMenu.PopupBaseMenuItem();
-            if (parent !== this.section) row.add_style_class_name('quack-member');
+            if (parent !== this.section) row.add_style_class_name(style);
             row.add_child(new St.Icon({icon_name: 'utilities-terminal-symbolic', style_class: 'popup-menu-icon'}));
             const box = new St.BoxLayout({vertical: true, style_class: 'quack-host', x_expand: true});
             box.add_child(new St.Label({text: line.name || line.detected}));
-            box.add_child(new St.Label({text: `${p.name} · ${line.port} · line ${line.tty}`, style_class: 'quack-detail'}));
+            // Under its terminal server the router's name would repeat; search results need it.
+            const where = parent === this.section ? `${p.name} · ` : '';
+            box.add_child(new St.Label({text: `${where}${line.port} · line ${line.tty}`, style_class: 'quack-detail'}));
             row.add_child(box);
             row.connect('activate', () => this.launch(p, false, line));
             row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scroll, row));
             parent.addMenuItem(row);
         };
-        // Lines named on the router or by Identify; the rest are managed in Preferences.
-        const consoleLines = p => savedLines(this.settings, p.id).filter(line => line.ready && (line.name || line.detected));
         const submenu = (name, count, icon) => {
             const group = new PopupMenu.PopupSubMenuMenuItem(name, true);
-            // A submenu is its own St.ScrollView. The connection list already scrolls, so keep
-            // the group from scrolling on its own: it would swallow wheel events, and on short
-            // screens GNOME's scrolled mode shrinks it to nothing inside the list.
-            group.menu.actor.enable_mouse_scrolling = false;
-            group.menu._needsScrollbar = () => false;
+            keepInList(group.menu);
             group.icon.gicon = icon;
             const label = new St.Label({text: String(count),
                 style_class: 'quack-detail', y_align: Clutter.ActorAlign.CENTER});
@@ -299,7 +327,7 @@ export default class QuackConnect extends Extension {
             if (found.length === 1) this.onlyMatch = found[0];
             items.push(...found.map(p => host(p)));
             const words = q.toLowerCase().split(/\s+/);
-            for (const p of list.filter(p => p.terminalServer)) {
+            for (const p of list) {
                 for (const line of consoleLines(p)) {
                     const text = [line.name, line.detected, line.port, p.name].join(' ').toLowerCase();
                     if (words.every(word => text.includes(word))) items.push(consoleLine(p, line));
@@ -315,15 +343,6 @@ export default class QuackConnect extends Extension {
             for (const [name, members] of groups(sorted)) items.push(() => {
                 const group = submenu(name, members.length, new Gio.ThemedIcon({name: 'folder-symbolic'}));
                 for (const member of members) host(member, false, group.menu)();
-            });
-            for (const p of sorted.filter(p => p.terminalServer)) items.push(() => {
-                const lines = consoleLines(p);
-                const group = submenu(p.name + ' Consoles', lines.length, deviceGicon(p));
-                for (const line of lines) consoleLine(p, line, group.menu)();
-                const hint = new PopupMenu.PopupMenuItem('Break: press Enter, then type ~break',
-                    {reactive: false, can_focus: false, style_class: 'quack-member quack-detail'});
-                group.menu.addMenuItem(hint);
-                group.menu.addAction('Console Lines…', () => this.preferences(false, p, 'lines'));
             });
             items.push(...sorted.filter(p => !p.group && !p.favorite && !recent.includes(p)).map(p => host(p)));
         }
@@ -350,6 +369,11 @@ export default class QuackConnect extends Extension {
         const title = line ? `Console · ${line.name || line.detected}` : `SSH · ${p.name}`;
         const launcher = ddterm ? [terminal, `--title=${title}`, '--'] : [terminal, '--'];
         const gjs = GLib.find_program_in_path('gjs');
+        // line.js logs in with the logins saved in GNOME Keyring; without gjs you log in by hand.
+        if (line && gjs)
+            return [...launcher, gjs, '-m', this.dir.get_child('line.js').get_path(), p.id, line.port, title, ...sshArgs];
+        if (line)
+            return [...launcher, '/usr/bin/ssh', ...sshArgs];
         if (!this.settings.get_boolean('loss-alerts') || !gjs)
             return [...launcher, '/usr/bin/ssh', ...sshArgs];
         const watcher = this.dir.get_child('session.js').get_path();

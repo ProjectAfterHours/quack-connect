@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y gjs libglib2.0-bin zip unzip
+      - run: sudo apt-get update && sudo apt-get install -y gjs gir1.2-secret-1 libglib2.0-bin zip unzip
       - name: Check the tag matches metadata.json
         run: |
           version=$(python3 -c 'import json; print(json.load(open("metadata.json"))["version-name"])')

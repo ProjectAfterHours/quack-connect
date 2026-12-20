@@ -9,6 +9,9 @@
 .quack-panel-icon { icon-size: 20px; -st-icon-style: symbolic; }
 .popup-menu-item.quack-member:ltr { padding-left: 1.6em; }
 .popup-menu-item.quack-member:rtl { padding-right: 1.6em; }
+/* Console lines that follow their terminal server inside a group. */
+.popup-menu-item.quack-line:ltr { padding-left: 3.2em; }
+.popup-menu-item.quack-line:rtl { padding-right: 3.2em; }
 
 /* About eight connection rows; longer lists scroll. */
 .quack-scroll { max-height: 26em; }
