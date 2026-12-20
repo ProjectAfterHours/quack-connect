@@ -33,12 +33,15 @@ export function fill(window, settings) {
     window.set_default_size(590, 670);
     const page = new Adw.PreferencesPage({title: 'Connections', icon_name: 'utilities-terminal-symbolic'});
     window.add(page);
-    const group = new Adw.PreferencesGroup({title: 'Address Book',
+    // The title and the search field, full width above the list. The search filters the list in
+    // place by name, host, user, group, port or path. Ctrl+F focuses it.
+    const heading = new Adw.PreferencesGroup({title: 'Address Book',
         description: 'Drag a connection onto a group to move it. Use the link button to mount a project and copy its local path.'});
+    page.add(heading);
+    const filter = new Gtk.SearchEntry({placeholder_text: 'Search connections'});
+    heading.add(filter);
+    const group = new Adw.PreferencesGroup();
     page.add(group);
-    // Filters the list in place by name, host, user, group, port or path. Ctrl+F focuses it.
-    const filter = new Gtk.SearchEntry({placeholder_text: 'Search', valign: Gtk.Align.CENTER});
-    group.header_suffix = filter;
     filter.connect('search-changed', () => refresh());
     filter.connect('stop-search', () => {
         filter.text = '';

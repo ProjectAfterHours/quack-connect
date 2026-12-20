@@ -140,7 +140,7 @@ OpenSSH handles authentication and passphrases. The address book stores local fi
 
 ## Address book and mounted projects
 
-In Preferences, drag a device onto a group or Ungrouped. Create groups by typing a new name in the connection editor. Select a device icon there. Panel position is in Launching. The search field next to **Address Book** (Ctrl+F) filters the list as you type, by name, host, user, group, port or path; Escape clears it.
+In Preferences, drag a device onto a group or Ungrouped. Create groups by typing a new name in the connection editor. Select a device icon there. Panel position is in Launching. The search field above the list (Ctrl+F) filters the list as you type, by name, host, user, group, port or path; Escape clears it.
 
 ### CSV and JSON address books
 
