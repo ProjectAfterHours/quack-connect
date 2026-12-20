@@ -12,7 +12,7 @@ import {
 } from './router.js';
 
 // Results that need someone to look at the device.
-const attention = ['login', 'failed', 'speed', 'output', 'left'];
+const attention = ['login', 'refused', 'failed', 'speed', 'output', 'left'];
 
 function ask(parent, heading, body, extra, accept, appearance = Adw.ResponseAppearance.SUGGESTED) {
     return new Promise(resolve => {
@@ -26,9 +26,9 @@ function ask(parent, heading, body, extra, accept, appearance = Adw.ResponseAppe
     });
 }
 
-function boxed(row) {
+function boxed(...rows) {
     const list = new Gtk.ListBox({css_classes: ['boxed-list'], selection_mode: Gtk.SelectionMode.NONE});
-    list.append(row);
+    for (const row of rows) list.append(row);
     return list;
 }
 
@@ -38,6 +38,18 @@ async function askPassword(parent, profile) {
         `Quack logs in to ${profile.host} as ${profile.user} for this action only and does not save the password.`,
         boxed(entry), 'Continue');
     return ok ? entry.text : null;
+}
+
+// Asked only after Identify found devices sitting at their own login prompt.
+async function askDeviceLogin(parent, lines) {
+    const user = new Adw.EntryRow({title: 'Username'});
+    const password = new Adw.PasswordEntryRow({title: 'Password', activates_default: true});
+    const names = lines.map(line => line.name || line.port).join(', ');
+    const ok = await ask(parent, `${lines.length} Device${lines.length > 1 ? 's' : ''} Ask for a Login`,
+        `Quack reached ${names}, and they show their own login prompt. Enter their login to read their ` +
+        'names. Quack logs in once, reads the prompt and logs out, and does not save the login.',
+        boxed(user, password), 'Log In');
+    return ok ? {user: user.text.trim(), password: password.text} : null;
 }
 
 function confirmCommands(parent, profile, heading, lines) {
@@ -194,12 +206,21 @@ export function openLines(window, profile, settings) {
         const results = await identify(profile, lines, password,
             done => status(`Checked ${done} of ${lines.length} lines…`), cancel);
         if (cancel.is_cancelled()) return;
-        lines = lines.map(line => {
-            const result = results.get(line.port) ?? {};
-            return {...line, state: result.state, detected: result.name, note: result.note};
-        });
+        const apply = (line, result) => ({...line, state: result.state, detected: result.name, note: result.note});
+        lines = lines.map(line => apply(line, results.get(line.port) ?? {}));
         save();
         render();
+        // Only devices that asked for a login get one, and only if you give it.
+        const locked = lines.filter(line => line.state === 'login');
+        const device = locked.length ? await askDeviceLogin(dialog, locked) : null;
+        if (device) {
+            const again = await identify(profile, locked, password,
+                done => status(`Logged in to ${done} of ${locked.length} devices…`), cancel, device);
+            if (cancel.is_cancelled()) return;
+            lines = lines.map(line => again.has(line.port) ? apply(line, again.get(line.port)) : line);
+            save();
+            render();
+        }
         const names = lines.filter(line => line.state === 'identified' && !line.name && NAME.test(line.detected ?? ''))
             .map(line => [line.port, line.detected]);
         if (names.length &&

@@ -15,6 +15,9 @@ const ROUTER_PROMPT = /(?:^|[\r\n])[\w.-]+(?:\([\w-]+\))?[>#] ?$/;
 const DEVICE_PROMPT = /(?:^|[\r\n])[ \t]*([A-Za-z0-9][\w.-]{0,62})(?:\([\w-]+\))?[>#]\s*$/;
 const CONFIG_PROMPT = /\((?:config|cfg)[\w-]*\)#\s*$/;
 const LOGIN_PROMPT = /(?:user ?name|login|password)\s*:\s*$/i;
+// Linux-style login prompts carry the hostname: "firepower login:".
+const HOST_LOGIN = /(?:^|[\r\n])[ \t]*([A-Za-z0-9][\w.-]{0,62}) login:\s*$/;
+const REFUSED = /login invalid|authentication failed|login incorrect|access denied|% bad/i;
 // States where a stray key could change something on the device.
 const LEAVE_ALONE = [
     [/(?:^|[\r\n])\s*rommon\s*\d*\s*>\s*$/i, 'Device is in ROMMON'],
@@ -26,7 +29,7 @@ const LEAVE_ALONE = [
 ];
 export const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}$/;
 export const states = {
-    identified: 'Identified', login: 'Login required', failed: 'Failed', speed: 'Wrong speed',
+    identified: 'Identified', login: 'Asks for a login', refused: 'Login refused', failed: 'Failed', speed: 'Wrong speed',
     left: 'Left alone', busy: 'In use', silent: 'No answer', output: 'Output, no prompt', unready: 'Not set up',
 };
 
@@ -258,6 +261,8 @@ export function classify(output) {
         return {state: 'identified', name: prompt[1].slice(0, 40),
             note: CONFIG_PROMPT.test(text) ? 'Device is in configuration mode' : undefined};
     }
+    const host = HOST_LOGIN.exec(text);
+    if (host) return {state: 'identified', name: host[1].slice(0, 40), note: 'Read from its login prompt'};
     if (LOGIN_PROMPT.test(text)) return {state: 'login'};
     return null;
 }
@@ -280,10 +285,36 @@ export function verdict(output) {
     return {state: garbled(text) ? 'speed' : 'output'};
 }
 
+// Answers a device's own login prompts once each, reads the prompt it then shows and logs out.
+export async function logIn(session, start, device) {
+    const answered = new Set();
+    let from = start;
+    for (;;) {
+        const text = clean(session.text.slice(from));
+        if (answered.size && REFUSED.test(text)) return {state: 'refused', note: 'The device refused the login'};
+        if (answered.size && /[>#]\s*$/.test(text)) {
+            session.send('exit\r');
+            const prompt = DEVICE_PROMPT.exec(text);
+            return prompt ? {state: 'identified', name: prompt[1].slice(0, 40), note: 'Logged in to read the name'} :
+                {state: 'output', note: 'Logged in, but the prompt shows no name'};
+        }
+        const asks = /password\s*:\s*$/i.test(text) ? 'password' : /(?:user ?name|login)\s*:\s*$/i.test(text) ? 'user' : null;
+        if (!asks) return {state: 'login'};
+        if (answered.has(asks)) return {state: 'refused', note: 'The device asked for the login again'};
+        answered.add(asks);
+        from = session.text.length;
+        session.send((asks === 'password' ? device.password : device.user) + '\r');
+        await session.wait(10, all => {
+            const reply = clean(all.slice(from));
+            return REFUSED.test(reply) || LOGIN_PROMPT.test(reply) || /[>#]\s*$/.test(reply);
+        });
+    }
+}
+
 // Listens first; only a silent line gets an Enter, and a second one only when the device asks
-// for it ("Press RETURN to get started"). Nothing else is ever sent, and Quack never logs in to
-// the device itself.
-export async function probeLine(profile, line, password) {
+// for it ("Press RETURN to get started"). Quack logs in to the device only when it is given a
+// device login, and only after the device asked for one.
+export async function probeLine(profile, line, password, device = null) {
     const session = new Session(profile, `${profile.user}:${line.tty}`, password);
     try {
         const start = await session.login();
@@ -300,6 +331,8 @@ export async function probeLine(profile, line, password) {
             await session.wait(5, () => flooded() || classify(output()) !== null);
             if (flooded() || classify(output()) || !/press (?:return|enter)/i.test(output())) break;
         }
+        if (device && classify(output())?.state === 'login')
+            return await logIn(session, session.text.length - output().length, device);
         return verdict(output());
     } finally {
         session.close();
@@ -308,7 +341,7 @@ export async function probeLine(profile, line, password) {
 
 // Probes every ready line that is not in use, four at a time. The first line runs alone: if
 // the router refuses the password there, the run stops instead of trying it on every line.
-export async function identify(profile, lines, password, progress, cancel) {
+export async function identify(profile, lines, password, progress, cancel, device = null) {
     const results = new Map();
     for (const line of lines) {
         if (!line.ready) results.set(line.port, {state: 'unready'});
@@ -317,14 +350,14 @@ export async function identify(profile, lines, password, progress, cancel) {
     const queue = lines.filter(line => !results.has(line.port));
     if (queue.length) {
         const first = queue.shift();
-        results.set(first.port, await probeLine(profile, first, password));
+        results.set(first.port, await probeLine(profile, first, password, device));
         progress(results.size);
     }
     const worker = async () => {
         while (queue.length && !cancel.is_cancelled()) {
             const line = queue.shift();
             try {
-                results.set(line.port, await probeLine(profile, line, password));
+                results.set(line.port, await probeLine(profile, line, password, device));
             } catch (error) {
                 results.set(line.port, {state: 'failed', note: error.message});
             }

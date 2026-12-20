@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
-    parseShowLine, consoleLines, setupCommands, nameCommands, classify, verdict, garbled
+    parseShowLine, consoleLines, setupCommands, nameCommands, classify, verdict, garbled, logIn
 } from '../prefs/router.js';
+import GLib from 'gi://GLib';
 import {lineCommand, savedLines, validate, transfer, exportBook} from '../model.js';
 
 function check(ok, what) { if (!ok) throw Error('Console check failed: ' + what); }
@@ -113,3 +114,32 @@ check(savedLines(settings(saved), router.id).length === 1, 'saved lines filtered
 check(savedLines(settings('not json'), router.id).length === 0 && savedLines(settings('{}'), 'x').length === 0,
     'bad saved lines ignored');
 print('Terminal server model and storage passed');
+
+// A fake line: each answer Quack sends gets the device's next reply.
+function device(first, replies) {
+    const sent = [];
+    const session = {text: first, send(text) {
+        sent.push(text);
+        this.text += replies.shift() ?? '';
+    }, wait: async () => true};
+    return {session, sent};
+}
+const login = {user: 'admin', password: 'p@ss w0rd'};
+const failures = [];
+const catalyst = device('Password OK\r\n\r\nUser Name:', ['admin\r\nPassword:', '********\r\n\r\nc1300x-lab#', '']);
+const ios = device('\r\nUsername: ', ['admin\r\nPassword: ', '\r\n% Login invalid\r\n\r\nUsername: ']);
+const passwordOnly = device('\r\nPassword: ', ['\r\nR5>']);
+const ftd = device('\r\nUsername: ', ['admin\r\nPassword: ', '\r\nCopyright…\r\n> ']);
+const loop = new GLib.MainLoop(null, false);
+Promise.all([catalyst, ios, passwordOnly, ftd].map(({session}) => logIn(session, 0, login))).then(all => {
+    const [named, refused, r5, noName] = all;
+    check(named.state === 'identified' && named.name === 'c1300x-lab', 'C1300 login');
+    check(catalyst.sent.join('|') === 'admin\r|p@ss w0rd\r|exit\r', 'answers once each, then exit');
+    check(refused.state === 'refused' && ios.sent.length === 2, 'refused login is not retried');
+    check(r5.name === 'R5' && passwordOnly.sent[0] === 'p@ss w0rd\r', 'line password only');
+    check(noName.state === 'output', 'prompt without a name');
+    check(classify('\r\nfirepower login: ').name === 'firepower', 'hostname from a login prompt');
+    print('Device login on request passed');
+}).catch(e => failures.push(e)).finally(() => loop.quit());
+loop.run();
+if (failures.length) throw failures[0];
