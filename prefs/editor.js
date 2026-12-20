@@ -31,7 +31,7 @@ export function fill(window, settings) {
     window.set_default_size(590, 670);
     const page = new Adw.PreferencesPage({title: 'Connections', icon_name: 'utilities-terminal-symbolic'});
     window.add(page);
-    const group = new Adw.PreferencesGroup({title: 'Address book',
+    const group = new Adw.PreferencesGroup({title: 'Address Book',
         description: 'Drag a connection onto a group to move it. Use the link button to mount a project and copy its local path.'});
     page.add(group);
     const prefs = new Adw.PreferencesGroup({title: 'Launching'});
@@ -46,14 +46,14 @@ export function fill(window, settings) {
     });
     window.connect('destroy', () => settings.disconnect(positionChanged));
     prefs.add(position);
-    const alerts = new Adw.PreferencesGroup({title: 'SSH disconnect alerts',
+    const alerts = new Adw.PreferencesGroup({title: 'SSH Disconnect Alerts',
         description: 'For new terminal sessions launched here. Alerts use OpenSSH error messages and may miss some disconnects.'});
     page.add(alerts);
-    const master = new Adw.SwitchRow({title: 'Notify on connection loss'});
+    const master = new Adw.SwitchRow({title: 'Notify on Connection Loss'});
     settings.bind('loss-alerts', master, 'active', Gio.SettingsBindFlags.DEFAULT);
     alerts.add(master);
-    for (const [key, title] of [['loss-flash', 'Flash duck red three times'],
-        ['loss-notify', 'Show desktop notification'], ['loss-sound', 'Play a quack']]) {
+    for (const [key, title] of [['loss-flash', 'Flash Duck Red Three Times'],
+        ['loss-notify', 'Show Desktop Notification'], ['loss-sound', 'Play a Quack']]) {
         const option = new Adw.SwitchRow({title});
         settings.bind(key, option, 'active', Gio.SettingsBindFlags.DEFAULT);
         master.bind_property('active', option, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
@@ -69,7 +69,7 @@ export function fill(window, settings) {
     const dd = new Adw.SwitchRow({title: 'Open in ddterm', subtitle: 'Off uses GNOME Terminal. Requires ddterm installed for your user.'});
     prefs.add(dd);
     settings.bind('ddterm', dd, 'active', Gio.SettingsBindFlags.DEFAULT);
-    const remember = new Adw.SwitchRow({title: 'Remember recent launches',
+    const remember = new Adw.SwitchRow({title: 'Remember Recent Launches',
         subtitle: 'Show up to three recent connections. Turn off to clear.'});
     prefs.add(remember);
     settings.bind('remember', remember, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -87,7 +87,7 @@ export function fill(window, settings) {
         try {
             profiles = read(settings);
         } catch {
-            add(new Adw.ActionRow({title: 'Invalid address book', subtitle: 'Saved data was left untouched.'}));
+            add(new Adw.ActionRow({title: 'Invalid address book', subtitle: 'Saved data was left untouched'}));
             return;
         }
         const create = new Adw.ActionRow({title: 'New Connection', activatable: true});
@@ -187,8 +187,8 @@ export function fill(window, settings) {
         type.add_prefix(icon);
         fields.add(type);
         let linkOverride = original?.showProjectLink;
-        const link = new Adw.SwitchRow({title: 'Show project link',
-            subtitle: 'Show the chain icon to copy a mounted folder path (FUSE) for use in other applications.',
+        const link = new Adw.SwitchRow({title: 'Show Project Link',
+            subtitle: 'Show the chain icon to copy a mounted folder path (FUSE) for use in other applications',
             active: showsProjectLink(original ?? {})});
         fields.add(link);
         const linkChanged = link.connect('notify::active', () => {
@@ -205,12 +205,12 @@ export function fill(window, settings) {
             icon.gicon = deviceGicon({device: devices[type.selected]});
             queue();
         });
-        const monitor = new Adw.SwitchRow({title: 'Show existing SSH transport',
+        const monitor = new Adw.SwitchRow({title: 'Show Existing SSH Transport',
             subtitle: 'Matches local SSH sockets by numeric IP and port (default 22). Hostnames and aliases show no badge.',
             active: original?.monitor ?? false});
         fields.add(monitor);
         monitor.connect('notify::active', queue);
-        const auth = new Adw.PreferencesGroup({title: 'Terminal authentication',
+        const auth = new Adw.PreferencesGroup({title: 'Terminal Authentication',
             description: 'Files uses Nautilus and your SSH configuration. Use a configured SSH alias for both.'});
         form.add(auth);
         const method = new Adw.ComboRow({title: 'Method', model: Gtk.StringList.new(labels),

@@ -99,7 +99,7 @@ export default class QuackConnect extends Extension {
         menu.box.insert_child_above(this.scroll, row);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('New Connection…', () => this.preferences(true), 'list-add-symbolic');
-        menu.addAction('Manage Connections…', () => this.preferences(), 'emblem-system-symbolic');
+        menu.addAction('Manage Connections', () => this.preferences(), 'emblem-system-symbolic');
         this.entry.clutter_text.connect('text-changed', () => this.render());
         this.entry.clutter_text.connect('activate', () => {
             if (this.onlyMatch) {
@@ -209,7 +209,6 @@ export default class QuackConnect extends Extension {
         const items = [];
         const mounts = Gio.VolumeMonitor.get().get_mounts();
         const host = (p, recent = false, parent = this.section) => () => {
-
             const row = new PopupMenu.PopupBaseMenuItem();
             if (parent !== this.section) row.add_style_class_name('quack-member');
             row.add_child(new St.Icon({gicon: deviceGicon(p), style_class: 'popup-menu-icon'}));
@@ -217,20 +216,20 @@ export default class QuackConnect extends Extension {
             const title = new St.BoxLayout({style_class: 'quack-title'});
             if (recent || p.favorite)
                 title.add_child(new St.Icon({icon_name: recent ? 'document-open-recent-symbolic' :
-                    'starred-symbolic', icon_size: 14}));
+                    'starred-symbolic', style_class: 'popup-menu-icon'}));
             if (p.monitor === true && hasTransport(this.peers, p))
                 title.add_child(new St.Label({text: 'SSH ↔', accessible_name: 'Established SSH TCP socket at this address and port'}));
             if (p.auth && p.auth !== 'auto') {
                 const icons = {certificate: 'application-certificate-symbolic', key: 'dialog-password-symbolic',
                     agent: 'security-high-symbolic', password: 'system-lock-screen-symbolic'};
-                title.add_child(new St.Icon({icon_name: icons[p.auth], icon_size: 14,
+                title.add_child(new St.Icon({icon_name: icons[p.auth], style_class: 'popup-menu-icon',
                     accessible_name: methodName(p)}));
             }
             title.add_child(new St.Label({text: p.name, x_expand: true}));
             box.add_child(title);
             if (hasPath(p))
                 title.insert_child_at_index(new St.Icon({icon_name: isEncrypted(p) ?
-                    'channel-secure-symbolic' : 'dialog-warning-symbolic', icon_size: 14,
+                    'channel-secure-symbolic' : 'dialog-warning-symbolic', style_class: 'popup-menu-icon',
                     accessible_name: methodName(p)}), 0);
             const detail = (p.user ? p.user + '@' : '') + p.host + (p.port ? ' · ' + p.port : '') + (p.path ?? '');
             box.add_child(new St.Label({text: detail, style_class: 'quack-detail'}));
@@ -241,15 +240,15 @@ export default class QuackConnect extends Extension {
                 actions.push(['Terminal', 'utilities-terminal-symbolic', () => this.launch(p)]);
             actions.push(['Files', 'folder-symbolic', () => this.launch(p, true)]);
             if (showsProjectLink(p))
-                actions.push(['Mount or manage project', 'insert-link-symbolic', () => this.preferences(false, p)]);
+                actions.push(['Mount or manage project', new Gio.FileIcon({file: this.dir.get_child('project-link-symbolic.svg')}),
+                    () => this.preferences(false, p)]);
             const mount = mountFor(mounts, p);
             if (mount)
                 actions.push(['Unmount', 'media-eject-symbolic', () => this.unmount(mount, p)]);
             for (const [label, icon, activate] of actions) {
                 const action = new St.Button({
-                    child: new St.Icon({...(icon === "insert-link-symbolic" ?
-                        {gicon: new Gio.FileIcon({file: this.dir.get_child("project-link-symbolic.svg")})} :
-                        {icon_name: icon}), style_class: 'popup-menu-icon'}),
+                    child: new St.Icon({...(typeof icon === 'string' ? {icon_name: icon} : {gicon: icon}),
+                        style_class: 'popup-menu-icon'}),
                     y_align: Clutter.ActorAlign.CENTER, can_focus: true, track_hover: true,
                     accessible_name: label + ' · ' + p.name, style_class: 'quack-action'});
                 action.connect('clicked', () => {

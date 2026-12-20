@@ -112,7 +112,7 @@ function importPreview(added, skipped, errors, ssh) {
 }
 
 export function tools(page, window, settings) {
-    const section = new Adw.PreferencesGroup({title: 'Address book tools',
+    const section = new Adw.PreferencesGroup({title: 'Address Book Tools',
         description: 'Import only trusted files. Exports include usernames, servers and key paths. No key contents are copied.'});
     page.add(section);
     const config = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_home_dir(), '.ssh', 'config']));
@@ -173,12 +173,12 @@ export function tools(page, window, settings) {
         const [, bytes] = dir.get_child(name).load_contents(null);
         return save(name, bytes, 'CSV saved');
     }
-    section.add(action('Import address book', 'Merge CSV or JSON, or restore a full backup', 'document-open-symbolic',
+    section.add(action('Import Address Book', 'Merge CSV or JSON, or restore a full backup', 'document-open-symbolic',
         async () => load(await call(new Gtk.FileDialog(), 'open', window, null), false)));
     const format = new Adw.ComboRow({title: 'Export format',
         model: Gtk.StringList.new(['CSV spreadsheet', 'JSON backup', 'Full JSON backup']), selected: 0});
     section.add(format);
-    const exportRow = action('Export address book', 'Save connections in the selected format', 'document-save-symbolic', () => {
+    const exportRow = action('Export Address Book', 'Save connections in the selected format', 'document-save-symbolic', () => {
         const full = format.selected === 2;
         const csv = format.selected === 0;
         const contents = full ? exportFull(settings) : csv ? exportCsv(read(settings)) : exportBook(read(settings));
@@ -193,11 +193,11 @@ export function tools(page, window, settings) {
             'Save connections in the selected format';
     });
     section.add(exportRow);
-    section.add(action('Download CSV template', 'Column headings only', 'document-save-symbolic',
+    section.add(action('Download CSV Template', 'Column headings only', 'document-save-symbolic',
         () => download('Quack-Template.csv')));
-    section.add(action('Download test CSV', 'Five fictional connections for testing', 'document-save-symbolic',
+    section.add(action('Download Test CSV', 'Five fictional connections for testing', 'document-save-symbolic',
         () => download('Quack-Test.csv')));
-    section.add(action('Import SSH config', 'Literal Host aliases in ~/.ssh/config', 'document-open-symbolic',
+    section.add(action('Import SSH Config', 'Literal Host aliases in ~/.ssh/config', 'document-open-symbolic',
         () => load(config, true)));
 }
 

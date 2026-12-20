@@ -51,7 +51,7 @@ Enter the server, a starting folder such as `/` and your username. Leave the use
 
 ## SSH disconnect alerts
 
-In Manage Connections, open **SSH disconnect alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
+In Manage Connections, open **SSH Disconnect Alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
 
 The optional watcher, `session.js`, runs with `gjs`, which GNOME Shell already requires. If gjs is unavailable, SSH launches directly. The watcher passes arguments directly to OpenSSH and forwards diagnostic output to the terminal. It checks the last 8 KiB in memory for known English interactive transport errors together with exit status 255. It adds no probes, polling or keepalives. It ignores ordinary exits, typical login failures, SFTP unmounts and sessions started elsewhere. This is a heuristic. Localized messages, multiplexed sessions and silent exits can be missed. A server closing a session can trigger an alert even if expected. Sleep signals suppress alerts until ten seconds after resume. Turn off the master switch before launching to bypass the watcher.
 
@@ -76,7 +76,7 @@ Version 1.6.0 changes the extension ID from `afterhours-ssh@project-afterhours` 
 1. In the old version, open **Manage Connections**, set **Export format** to **Full JSON backup** and choose **Export address book**.
 2. Remove the old extension: `gnome-extensions uninstall afterhours-ssh@project-afterhours`.
 3. Install and enable 1.6.0 as described above, then log out and back in.
-4. In **Manage Connections**, choose **Import address book**, select the backup and confirm **Replace and Restore**.
+4. In **Manage Connections**, choose **Import Address Book**, select the backup and confirm **Replace and Restore**.
 5. Once everything is back, optionally clear the old settings: `dconf reset -f /org/gnome/shell/extensions/afterhours-ssh/`.
 
 Mounted project folders may need to be selected again if the share is not mounted when you restore.
@@ -113,7 +113,7 @@ In Manage Connections, drag a device onto a group or Ungrouped. Create groups by
 
 [Blank CSV template](Quack-Template.csv) · [Five fictional connections](Quack-Test.csv)
 
-Open **Manage Connections → Address book tools**. Choose **Download CSV template** for a header row or **Download test CSV** for examples. Save as UTF-8 CSV with commas or semicolons, one connection per line. Keep ports and hostnames formatted as text. Use the template headers in any order. Only Name and Host are required. Quote values containing commas and double any embedded quotes.
+Open **Manage Connections → Address Book Tools**. Choose **Download CSV Template** for a header row or **Download Test CSV** for examples. Save as UTF-8 CSV with commas or semicolons, one connection per line. Keep ports and hostnames formatted as text. Use the template headers in any order. Only Name and Host are required. Quote values containing commas and double any embedded quotes.
 
 | Column | Values |
 | --- | --- |
@@ -127,27 +127,27 @@ Open **Manage Connections → Address book tools**. Choose **Download CSV templa
 | ShowProjectLink | Blank follows the device default. Yes or No overrides it. |
 | IdentityFile, CertificateFile | Absolute local paths. SSH key requires IdentityFile. SSH certificate requires both. Never paste passwords or key contents. |
 
-**Import address book** detects CSV or JSON. Review the preview before importing. CSV and portable JSON imports skip existing and repeated names regardless of case. Correct CSV errors using the displayed line numbers or import only the valid rows. Cancel leaves the address book unchanged. Files must be local and at most 2 MiB.
+**Import Address Book** detects CSV or JSON. Review the preview before importing. CSV and portable JSON imports skip existing and repeated names regardless of case. Correct CSV errors using the displayed line numbers or import only the valid rows. Cancel leaves the address book unchanged. Files must be local and at most 2 MiB.
 
-**Export address book** defaults to CSV. **JSON backup** saves portable connection profiles. Both formats omit recent activity, project paths and transport indicators.
+**Export Address Book** defaults to CSV. **JSON backup** saves portable connection profiles. Both formats omit recent activity, project paths and transport indicators.
 
-**Full JSON backup** also saves recent connections, project folder paths, per-device transport indicator preferences, disconnect alert settings, panel position, terminal choice and whether to remember launches. Use **Import address book** to review a full backup. **Replace and Restore** replaces all current connections and these preferences, including changes since the backup. Cancel keeps your current settings. Save a fresh backup first if you might want to undo the restore.
+**Full JSON backup** also saves recent connections, project folder paths, per-device transport indicator preferences, disconnect alert settings, panel position, terminal choice and whether to remember launches. Use **Import Address Book** to review a full backup. **Replace and Restore** replaces all current connections and these preferences, including changes since the backup. Cancel keeps your current settings. Save a fresh backup first if you might want to undo the restore.
 
 Restoring assigns fresh IDs and reconnects history and paths to the matching profiles. It does not open sessions or mount shares. You may need to choose the folder again if the mount differs on another computer. Backups exclude passwords, private key contents and live session state. Keep these unencrypted files private because they can reveal hostnames, usernames, key paths and activity.
 
 ### SSH aliases
 
-Address book tools can import literal Host aliases from ~/.ssh/config. Includes, wildcard and negated patterns, and commands are ignored. OpenSSH resolves the alias when you launch it. JSON import and export cover profiles, groups, favorites, authentication paths and device icons. Import assigns fresh IDs, skips duplicate display names and leaves socket indicators off. Portable backups omit recent history and desktop preferences. Protect the backup as private information and import only trusted files.
+Address Book Tools can import literal Host aliases from ~/.ssh/config. Includes, wildcard and negated patterns, and commands are ignored. OpenSSH resolves the alias when you launch it. JSON import and export cover profiles, groups, favorites, authentication paths and device icons. Import assigns fresh IDs, skips duplicate display names and leaves socket indicators off. Portable backups omit recent history and desktop preferences. Protect the backup as private information and import only trusted files.
 
 ### SSH transport indicator
 
-Enable **Show existing SSH transport** on a numeric IP profile. When you open the menu, Quack Connect takes one local snapshot with `ss -Hntp state established` (iproute2). It sends no probes and performs no DNS lookups. The previous monitoring preference now controls this indicator.
+Enable **Show Existing SSH Transport** on a numeric IP profile. When you open the menu, Quack Connect takes one local snapshot with `ss -Hntp state established` (iproute2). It sends no probes and performs no DNS lookups. The previous monitoring preference now controls this indicator.
 
 **SSH ↔** means a visible ssh process has an established TCP socket to the same IP and port (22 when blank). Profiles sharing that endpoint may share the badge. It cannot confirm authentication, tunnel health or which user is connected. Reopen the menu to refresh. A missing badge says nothing about availability. Hostnames, aliases, jump hosts, port overrides and restricted process visibility can prevent a match.
 
 ### SFTP, WebDAV and FTP project folders
 
-In New Connection or Edit Connection, **Show project link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
+In New Connection or Edit Connection, **Show Project Link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
 
 The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Manage Connections. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The up arrow goes as far as the top of the share, so the project folder does not have to be inside the connection's path. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share and keeps the selected project folder for next time.
 
