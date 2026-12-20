@@ -73,6 +73,16 @@ let rejectedLink = false;
 try { validate({...p, showProjectLink: 'false'}); } catch { rejectedLink = true; }
 check(rejectedLink);
 print('Project link defaults and overrides passed');
+const noSftp = {...p, device: 'Server', sftp: false};
+check(!showsProjectLink(noSftp) && !showsProjectLink({...noSftp, showProjectLink: true}));
+check(transfer(exportBook([noSftp]), false, []).added[0].sftp === false);
+check(transfer(exportBook([p]), false, []).added[0].sftp === undefined);
+for (const fragment of [{sftp: 'no'}, {sftp: false, protocol: 'davs', path: '/'}]) {
+    let rejected = false;
+    try { validate({...p, ...fragment}); } catch { rejected = true; }
+    check(rejected);
+}
+print('SFTP preference passed');
 // Without GVfs (CI runners, sandboxes) sftp:// URIs become GDummyFile, whose
 // has_prefix() is always false. Use real GFiles when GVfs is present and a
 // minimal URI-based stand-in otherwise, so the guard is tested either way.

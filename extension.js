@@ -239,7 +239,8 @@ export default class QuackConnect extends Extension {
             const actions = [];
             if (!hasPath(p))
                 actions.push(['Terminal', 'utilities-terminal-symbolic', () => this.launch(p)]);
-            actions.push(['Files', 'folder-symbolic', () => this.launch(p, true)]);
+            if (p.sftp !== false)
+                actions.push(['Files', 'folder-symbolic', () => this.launch(p, true)]);
             if (showsProjectLink(p))
                 actions.push(['Mount or manage project', new Gio.FileIcon({file: this.dir.get_child('project-link-symbolic.svg')}),
                     () => this.preferences(false, p)]);

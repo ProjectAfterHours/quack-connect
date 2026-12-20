@@ -186,11 +186,19 @@ export function fill(window, settings) {
         const icon = new Gtk.Image({gicon: deviceGicon(original ?? {})});
         type.add_prefix(icon);
         fields.add(type);
+        const sftp = new Adw.SwitchRow({title: 'SFTP',
+            subtitle: 'Turn off for devices without SFTP, such as most routers and switches',
+            active: original?.sftp !== false});
+        fields.add(sftp);
         let linkOverride = original?.showProjectLink;
         const link = new Adw.SwitchRow({title: 'Show Project Link',
             subtitle: 'Show the chain icon to copy a mounted folder path (FUSE) for use in other applications',
             active: showsProjectLink(original ?? {})});
         fields.add(link);
+        sftp.connect('notify::active', () => {
+            link.visible = !sftp.visible || sftp.active;
+            queue();
+        });
         const linkChanged = link.connect('notify::active', () => {
             linkOverride = link.active;
             dirty = true;
@@ -264,7 +272,8 @@ export function fill(window, settings) {
         function updateProtocol() {
             const kind = {protocol: protocols[protocol.selected]};
             const remote = hasPath(kind);
-            auth.visible = monitor.visible = !remote;
+            auth.visible = monitor.visible = sftp.visible = !remote;
+            link.visible = !sftp.visible || sftp.active;
             entries.path.visible = remote;
             entries.host.title = remote ? 'Hostname or IP address' : 'Host or SSH alias';
             entries.port.title = remote ? `Port (default ${defaultPort(kind)})` : 'Port (optional)';
@@ -300,6 +309,7 @@ export function fill(window, settings) {
                 profile.monitor = false;
             }
             if (linkOverride !== undefined) profile.showProjectLink = linkOverride;
+            if (!hasPath(profile) && !sftp.active) profile.sftp = false;
             if (auth.visible && identity.visible) {
                 if (!paths.identity) throw Error('Choose an identity file.');
                 profile.identity = paths.identity;

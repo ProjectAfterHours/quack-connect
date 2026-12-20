@@ -10,7 +10,7 @@ A local connection manager for GNOME Shell 50. Select the monochrome duck icon o
 
 New and Edit save valid changes automatically after a half-second pause or on close. Favorite changes save immediately. Invalid input leaves the last valid version in place. Close with the top-right button or Escape. Delete requires confirmation.
 
-Expand groups with their chevrons in the panel or Preferences. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. Terminal remains available on devices without SFTP.
+Expand groups with their chevrons in the panel or Preferences. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. For devices without SFTP, such as most routers and switches, turn off **SFTP** in the connection editor to hide the folder and chain buttons. The terminal stays available.
 
 All connections appear in one list that scrolls once it is longer than about eight rows. Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Preferences lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
 
@@ -125,6 +125,7 @@ Open **Preferences → Address Book Tools**. Choose **Download CSV Template** fo
 | Favorite | Yes or No. Defaults to No. |
 | Authentication | Automatic (required for WebDAV), Password, SSH agent, SSH key or SSH certificate |
 | ShowProjectLink | Blank follows the device default. Yes or No overrides it. |
+| SFTP | Blank or Yes for SSH devices that support SFTP. No hides the folder and chain buttons. SSH only. |
 | IdentityFile, CertificateFile | Absolute local paths. SSH key requires IdentityFile. SSH certificate requires both. Never paste passwords or key contents. |
 
 **Import Address Book** detects CSV or JSON. Review the preview before importing. CSV and portable JSON imports skip existing and repeated names regardless of case. Correct CSV errors using the displayed line numbers or import only the valid rows. Cancel leaves the address book unchanged. Files must be local and at most 2 MiB.

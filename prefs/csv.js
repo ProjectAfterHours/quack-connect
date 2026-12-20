@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import {devices, hasPath, labels, methods, transfer, validate} from '../model.js';
 
 const headers = ['Name', 'Host', 'Username', 'Port', 'Group', 'Device', 'Favorite',
-    'Authentication', 'ShowProjectLink', 'IdentityFile', 'CertificateFile', 'Protocol', 'Path'];
+    'Authentication', 'ShowProjectLink', 'IdentityFile', 'CertificateFile', 'Protocol', 'Path', 'SFTP'];
 const normalize = s => s.trim().toLowerCase().replace(/[ _-]/g, '');
 const canonical = new Map(headers.map(h => [normalize(h), h]));
 
@@ -65,6 +65,7 @@ function profile(row) {
         user: row.Username || '', port: row.Port || '', group: unescape(row.Group || ''),
         device, favorite: flag(row.Favorite, 'Favorite') ?? false, auth,
         showProjectLink: flag(row.ShowProjectLink, 'ShowProjectLink'),
+        sftp: flag(row.SFTP, 'SFTP') === false ? false : undefined,
         identity: row.IdentityFile || undefined, certificate: row.CertificateFile || undefined});
 }
 
@@ -112,7 +113,7 @@ export function exportCsv(list) {
         return [p.name, p.host, p.user, p.port, p.group, p.device || 'Server', yes(p.favorite),
             labels[methods.indexOf(p.auth || 'auto')], yes(p.showProjectLink),
             ['key', 'certificate'].includes(p.auth) ? p.identity : '',
-            p.auth === 'certificate' ? p.certificate : '', p.protocol ?? 'ssh', p.path ?? ''].map(cell).join(',');
+            p.auth === 'certificate' ? p.certificate : '', p.protocol ?? 'ssh', p.path ?? '', yes(p.sftp)].map(cell).join(',');
     });
     return '\uFEFF' + [headers.join(','), ...rows].join('\r\n') + '\r\n';
 }

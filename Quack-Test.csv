@@ -1,6 +1,6 @@
-Name,Host,Username,Port,Group,Device,Favorite,Authentication,ShowProjectLink,IdentityFile,CertificateFile,Protocol,Path
-Lab Server,server.example.invalid,demo,2222,Quack Lab,Server,Yes,Automatic,Yes,,,ssh,
-Lab Router,192.0.2.1,admin,22,Quack Lab,Router,No,SSH Agent,Yes,,,ssh,
-Lab Switch,192.0.2.2,admin,,Quack Lab,Switch,No,Automatic,No,,,ssh,
-Lab Firewall,192.0.2.3,admin,22,Quack Lab,Firewall,No,Password,No,,,ssh,
-Lab Workstation,desktop.example.invalid,demo,,Quack Lab,Workstation,No,Automatic,Yes,,,ssh,
+Name,Host,Username,Port,Group,Device,Favorite,Authentication,ShowProjectLink,IdentityFile,CertificateFile,Protocol,Path,SFTP
+Lab Server,server.example.invalid,demo,2222,Quack Lab,Server,Yes,Automatic,Yes,,,ssh,,
+Lab Router,192.0.2.1,admin,22,Quack Lab,Router,No,SSH Agent,Yes,,,ssh,,
+Lab Switch,192.0.2.2,admin,,Quack Lab,Switch,No,Automatic,No,,,ssh,,No
+Lab Firewall,192.0.2.3,admin,22,Quack Lab,Firewall,No,Password,No,,,ssh,,
+Lab Workstation,desktop.example.invalid,demo,,Quack Lab,Workstation,No,Automatic,Yes,,,ssh,,

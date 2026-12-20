@@ -52,7 +52,7 @@ export function validate(p) {
         if (typeof p.path !== 'string' || !p.path.startsWith('/') || p.path.length > 2048 ||
             /[\x00-\x1f\x7f]/.test(p.path) || p.path.split('/').some(part => part === '.' || part === '..'))
             throw Error('Enter an absolute remote path such as / or /webdav/ without dot segments.');
-        if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor)
+        if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor || p.sftp !== undefined)
             throw Error(`${familyName(p)} uses GNOME sign-in. Remove SSH options.`);
     } else if (p?.path !== undefined) {
         throw Error('Choose WebDAV or FTP to use a remote path.');
@@ -77,6 +77,8 @@ export function validate(p) {
     if (p.device !== undefined && !devices.includes(p.device)) throw Error("Invalid device type.");
     if (p.showProjectLink !== undefined && typeof p.showProjectLink !== 'boolean')
         throw Error('Invalid project link preference.');
+    if (p.sftp !== undefined && typeof p.sftp !== 'boolean')
+        throw Error('Invalid SFTP preference.');
     authArgs(p);
     return p;
 }
@@ -168,9 +170,10 @@ function authArgs(p) {
 
 export const devices = ['Server', 'Router', 'Switch', 'Firewall', 'Workstation', 'Wi-Fi'];
 const symbols = ['network-server', 'network-transmit-receive', 'network-wired', 'security-high', 'computer', 'network-wireless'];
-// An absent preference follows the device type, including for existing profiles.
+// SSH devices without SFTP (sftp: false) have no files to browse or link.
+// An absent link preference follows the device type, including for existing profiles.
 export function showsProjectLink(p) {
-    return p.showProjectLink ?? !['Router', 'Switch', 'Firewall', 'Wi-Fi'].includes(p.device);
+    return p.sftp !== false && (p.showProjectLink ?? !['Router', 'Switch', 'Firewall', 'Wi-Fi'].includes(p.device));
 }
 
 export function deviceIcon(p) {
@@ -215,8 +218,8 @@ export function transfer(text, ssh, existing) {
         if (!['afterhours-1', 'quack-connect-2'].includes(data.format) || !Array.isArray(data.profiles))
             throw Error('Choose a Quack Connect or Afterhours SSH address book.');
         for (const item of data.profiles) {
-            const {name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path} = item;
-            add({name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path,
+            const {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path} = item;
+            add({name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path,
                 id: GLib.uuid_string_random()});
         }
     }
@@ -225,8 +228,8 @@ export function transfer(text, ssh, existing) {
 
 export function exportBook(list) {
     return JSON.stringify({format: 'quack-connect-2', profiles: list.map(p => {
-        const {name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path} = validate(p);
-        return {name, host, user, port, group, favorite, device, showProjectLink, auth, identity, certificate, protocol, path};
+        const {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path} = validate(p);
+        return {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path};
     })}, null, 2);
 }
 
