@@ -7,6 +7,18 @@ export const protocols = ['ssh', 'davs', 'dav', 'ftps', 'ftpis', 'ftp'];
 export const protocolNames = ['SSH / SFTP', 'WebDAV (HTTPS)', 'WebDAV (HTTP)', 'FTPS (explicit TLS)', 'FTPS (implicit TLS)', 'FTP'];
 const defaultPorts = {ssh: '22', davs: '443', dav: '80', ftps: '21', ftpis: '990', ftp: '21'};
 
+// Gio.File is an interface implemented by several private classes, so Gio._promisify()
+// cannot patch it reliably. Wrap each async call instead.
+export function call(object, method, ...args) {
+    return new Promise((resolve, reject) => {
+        const start = object[method + '_async'] ?? object[method];
+        start.call(object, ...args, (source, result) => {
+            try { resolve(source[method + '_finish'](result)); }
+            catch (e) { reject(e); }
+        });
+    });
+}
+
 export function isDav(p) {
     return p.protocol === 'davs' || p.protocol === 'dav';
 }

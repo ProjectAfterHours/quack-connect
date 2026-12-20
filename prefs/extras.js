@@ -5,21 +5,10 @@ import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import {exportFull, fullFormat, prepareFull, restoreFull, snapshot} from './backup.js';
 import {importBook, exportCsv} from './csv.js';
-import {transfer, exportBook, read, filesUri, hasPath, familyName} from '../model.js';
-
-// Gio.File is an interface implemented by several private classes, so Gio._promisify()
-// cannot patch it reliably. Wrap each async call instead.
-function call(object, method, ...args) {
-    return new Promise((resolve, reject) => {
-        const start = object[method + '_async'] ?? object[method];
-        start.call(object, ...args, (source, result) => {
-            try { resolve(source[method + '_finish'](result)); }
-            catch (e) { reject(e); }
-        });
-    });
-}
+import {call, transfer, exportBook, read, filesUri, hasPath, familyName} from '../model.js';
 
 // Closing a dialog or cancelling a request is not an error to report.
 export function userCancelled(e) {
@@ -81,7 +70,7 @@ function importPreview(added, skipped, errors, ssh) {
         const list = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 4});
         for (const p of added.slice(0, 6)) {
             const text = p.name + ' · ' + p.host;
-            list.append(new Gtk.Label({label: text, xalign: 0, wrap: true, wrap_mode: 2}));
+            list.append(new Gtk.Label({label: text, xalign: 0, wrap: true, wrap_mode: Pango.WrapMode.WORD_CHAR}));
         }
         if (count > 6) list.append(new Gtk.Label({label: 'And ' + (count - 6) + ' more', xalign: 0}));
         section('Ready to import', count === 1 ? list : new Gtk.ScrolledWindow({child: list, max_content_height: 105,
@@ -270,7 +259,7 @@ function chooseFolder(window, profile, root, start, cancel, connection = false) 
         view.add_top_bar(header);
         const box = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 10,
             margin_start: 16, margin_end: 16, margin_bottom: 16});
-        const location = new Gtk.Label({xalign: 0, wrap: true, wrap_mode: 2, selectable: true});
+        const location = new Gtk.Label({xalign: 0, wrap: true, wrap_mode: Pango.WrapMode.WORD_CHAR, selectable: true});
         const status = new Gtk.Label({xalign: 0, wrap: true, css_classes: ['dim-label']});
         const scroll = new Gtk.ScrolledWindow({vexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER});
         box.append(location);
@@ -396,7 +385,7 @@ async function manageProject(window, p, settings, cancel) {
         const dialog = new Adw.AlertDialog({heading: label + ' project', body_use_markup: false,
             body: p.name + '\n' + path + '\n\nEdits affect the server. Share only the intended project folder.'});
         for (const [id, label] of [['copy', 'Copy Local Path'], ['open', 'Open Mounted Folder'],
-            ['change', 'Choose Different Folder'], ['unmount', 'Unmount'], ['close', 'Close']])
+            ['change', 'Choose Different Folder'], ['unmount', 'Unmount…'], ['close', 'Close']])
             dialog.add_response(id, label);
         dialog.set_response_appearance('copy', Adw.ResponseAppearance.SUGGESTED);
         dialog.set_close_response('close');

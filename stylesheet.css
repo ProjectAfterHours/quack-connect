@@ -7,7 +7,6 @@
 .quack-action:hover, .quack-action:focus { background-color: rgba(255, 255, 255, 0.12); }
 .quack-title { spacing: 5px; }
 .quack-panel-icon { icon-size: 20px; -st-icon-style: symbolic; }
-.quack-count { font-size: 0.87em; color: rgba(146, 161, 182, 1); }
 .popup-menu-item.quack-member:ltr { padding-left: 1.6em; }
 .popup-menu-item.quack-member:rtl { padding-right: 1.6em; }
 

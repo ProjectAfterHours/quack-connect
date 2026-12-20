@@ -12,7 +12,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playQuack} from './alerts.js';
 import {
-    hasPath, isEncrypted, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport,
+    call, hasPath, isEncrypted, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport,
     deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri, mountFor
 } from './model.js';
 
@@ -218,7 +218,8 @@ export default class QuackConnect extends Extension {
                 title.add_child(new St.Icon({icon_name: recent ? 'document-open-recent-symbolic' :
                     'starred-symbolic', style_class: 'popup-menu-icon'}));
             if (p.monitor === true && hasTransport(this.peers, p))
-                title.add_child(new St.Label({text: 'SSH ↔', accessible_name: 'Established SSH TCP socket at this address and port'}));
+                title.add_child(new St.Icon({icon_name: 'network-transmit-receive-symbolic', style_class: 'popup-menu-icon',
+                    accessible_name: 'Established SSH TCP socket at this address and port'}));
             if (p.auth && p.auth !== 'auto') {
                 const icons = {certificate: 'application-certificate-symbolic', key: 'dialog-password-symbolic',
                     agent: 'security-high-symbolic', password: 'system-lock-screen-symbolic'};
@@ -281,7 +282,7 @@ export default class QuackConnect extends Extension {
                 group.menu._needsScrollbar = () => false;
                 group.icon.icon_name = 'folder-symbolic';
                 const count = new St.Label({text: String(members.length),
-                    style_class: 'quack-count', y_align: Clutter.ActorAlign.CENTER});
+                    style_class: 'quack-detail', y_align: Clutter.ActorAlign.CENTER});
                 group.insert_child_above(count, group.label);
                 this.section.addMenuItem(group);
                 for (const member of members) host(member, false, group.menu)();
@@ -328,12 +329,7 @@ export default class QuackConnect extends Extension {
                 this.fileRequest = request;
                 try {
                     const root = Gio.File.new_for_uri(sftpUri(p));
-                    const find = () => new Promise((resolve, reject) => {
-                        root.find_enclosing_mount_async(GLib.PRIORITY_DEFAULT, request, (file, result) => {
-                            try { resolve(file.find_enclosing_mount_finish(result)); }
-                            catch (error) { reject(error); }
-                        });
-                    });
+                    const find = () => call(root, 'find_enclosing_mount', GLib.PRIORITY_DEFAULT, request);
                     let mount;
                     try {
                         mount = await find();
@@ -343,12 +339,7 @@ export default class QuackConnect extends Extension {
                         const prompt = new ShellMountOperation({get_drive: () => null});
                         this.filePrompt = prompt;
                         try {
-                            await new Promise((resolve, reject) => {
-                                root.mount_enclosing_volume(0, prompt.mountOp, request, (file, result) => {
-                                    try { resolve(file.mount_enclosing_volume_finish(result)); }
-                                    catch (e) { reject(e); }
-                                });
-                            });
+                            await call(root, 'mount_enclosing_volume', 0, prompt.mountOp, request);
                         } catch (e) {
                             if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.ALREADY_MOUNTED)) throw e;
                         } finally {
@@ -381,12 +372,7 @@ export default class QuackConnect extends Extension {
                     this.terminalRequest = request;
                     try {
                         const show = Gio.Subprocess.new([argv[0]], Gio.SubprocessFlags.NONE);
-                        await new Promise((resolve, reject) => {
-                            show.wait_check_async(request, (proc, result) => {
-                                try { resolve(proc.wait_check_finish(result)); }
-                                catch (e) { reject(e); }
-                            });
-                        });
+                        await call(show, 'wait_check', request);
                     } catch (e) {
                         if (request.is_cancelled()) return;
                         throw e;
@@ -413,12 +399,7 @@ export default class QuackConnect extends Extension {
         const prompt = new ShellMountOperation(mount);
         this.unmountRequest = request;
         try {
-            await new Promise((resolve, reject) => {
-                mount.unmount_with_operation(Gio.MountUnmountFlags.NONE, prompt.mountOp, request, (source, result) => {
-                    try { resolve(source.unmount_with_operation_finish(result)); }
-                    catch (e) { reject(e); }
-                });
-            });
+            await call(mount, 'unmount_with_operation', Gio.MountUnmountFlags.NONE, prompt.mountOp, request);
         } catch (e) {
             if (!request.is_cancelled() && !(e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.FAILED_HANDLED)))
                 Main.notify('Quack Connect', `Could not unmount ${p.name}. ${e.message}`);

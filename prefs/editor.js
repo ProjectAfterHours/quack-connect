@@ -141,7 +141,7 @@ export function fill(window, settings) {
         const footer = new Gtk.Box({spacing: 12, margin_start: 12, margin_end: 12,
             margin_bottom: 12, margin_top: 8});
         body.add_bottom_bar(footer);
-        const del = new Gtk.Button({label: 'Delete', visible: !!original,
+        const del = new Gtk.Button({label: 'Delete…', visible: !!original,
             valign: Gtk.Align.CENTER, css_classes: ['destructive-action']});
         footer.append(del);
         const status = new Gtk.Label({label: original ? 'Changes save automatically' :
