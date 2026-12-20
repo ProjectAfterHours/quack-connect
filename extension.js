@@ -99,7 +99,7 @@ export default class QuackConnect extends Extension {
         menu.box.insert_child_above(this.scroll, row);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('New Connection…', () => this.preferences(true), 'list-add-symbolic');
-        menu.addAction('Manage Connections', () => this.preferences(), 'emblem-system-symbolic');
+        menu.addAction('Preferences', () => this.preferences(), 'emblem-system-symbolic');
         this.entry.clutter_text.connect('text-changed', () => this.render());
         this.entry.clutter_text.connect('activate', () => {
             if (this.onlyMatch) {

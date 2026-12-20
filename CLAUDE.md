@@ -25,7 +25,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 - `sh build.sh` runs the tests and builds the zip. GitHub Actions (`check.yml`) runs it on every push.
 - Pushing a tag `vX.Y.Z` matching `version-name` publishes a release (`release.yml`) with `CHANGELOG.md` as notes. Ask before tagging or releasing.
 - `tools/headless-test.sh` loads a build into an isolated headless GNOME Shell. Options: an address-book JSON, an instrument script logging `QUACKTEST` lines, `MONITOR=1280x600`, `EXTRA_EXTENSIONS="uuid …"` + `EXTRA_DCONF=file`.
-- Applying changes on the live desktop (Wayland): `extension.js` needs logout/login; CSS-only needs `gnome-extensions disable` + `enable`; `prefs/` applies when Manage Connections reopens.
+- Applying changes on the live desktop (Wayland): `extension.js` needs logout/login; CSS-only needs `gnome-extensions disable` + `enable`; `prefs/` applies when Preferences reopens.
 
 ## Rules for code
 
@@ -36,7 +36,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 ## Known third-party quirks
 
 - ddterm 64.1 crashes (`notebook is null`) if given a command while not running; Quack shows ddterm first, then sends the command.
-- The menu and Manage Connections use stock GNOME/libadwaita shapes (flat design, Dec 2026). Don't add custom rounded or pill styling back.
+- The menu and Preferences window use stock GNOME/libadwaita shapes (flat design, Dec 2026). Don't add custom rounded or pill styling back.
 - `firstIcon.icon is null` log errors come from GNOME's dash, not Quack.
 - GVfs shares a mount only for the identical address, username case included; see README troubleshooting.
 

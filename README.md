@@ -10,9 +10,9 @@ A local connection manager for GNOME Shell 50. Select the monochrome duck icon o
 
 New and Edit save valid changes automatically after a half-second pause or on close. Favorite changes save immediately. Invalid input leaves the last valid version in place. Close with the top-right button or Escape. Delete requires confirmation.
 
-Expand groups with their chevrons in the panel or Manage Connections. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. Terminal remains available on devices without SFTP.
+Expand groups with their chevrons in the panel or Preferences. Clear the Group field to ungroup a connection. For SSH profiles, select a row or the terminal icon to open SSH. The folder icon connects if needed and opens the SFTP login directory reported by the server in Files. The chain link independently manages your selected project. This requires Nautilus, the GVfs SFTP backend (gvfs-backends on Ubuntu) and a server supporting SFTP. Files handles authentication. SSH aliases are passed through and depend on local GVfs and SSH configuration. Terminal remains available on devices without SFTP.
 
-All connections appear in one list that scrolls once it is longer than about eight rows. Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Manage Connections lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
+All connections appear in one list that scrolls once it is longer than about eight rows. Search by name, address, username, port or group. Press Enter for a single match. Recent launches have a clock icon. Favorites stay pinned and are never duplicated in Recents. Preferences lets you edit or remove entries, clear recent launches by turning off history, and select ddterm instead of GNOME Terminal.
 
 ## WebDAV
 
@@ -51,7 +51,7 @@ Enter the server, a starting folder such as `/` and your username. Leave the use
 
 ## SSH disconnect alerts
 
-In Manage Connections, open **SSH Disconnect Alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
+In Preferences, open **SSH Disconnect Alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
 
 The optional watcher, `session.js`, runs with `gjs`, which GNOME Shell already requires. If gjs is unavailable, SSH launches directly. The watcher passes arguments directly to OpenSSH and forwards diagnostic output to the terminal. It checks the last 8 KiB in memory for known English interactive transport errors together with exit status 255. It adds no probes, polling or keepalives. It ignores ordinary exits, typical login failures, SFTP unmounts and sessions started elsewhere. This is a heuristic. Localized messages, multiplexed sessions and silent exits can be missed. A server closing a session can trigger an alert even if expected. Sleep signals suppress alerts until ten seconds after resume. Turn off the master switch before launching to bypass the watcher.
 
@@ -76,7 +76,7 @@ Version 1.6.0 changes the extension ID from `afterhours-ssh@project-afterhours` 
 1. In the old version, open **Manage Connections**, set **Export format** to **Full JSON backup** and choose **Export address book**.
 2. Remove the old extension: `gnome-extensions uninstall afterhours-ssh@project-afterhours`.
 3. Install and enable 1.6.0 as described above, then log out and back in.
-4. In **Manage Connections**, choose **Import Address Book**, select the backup and confirm **Replace and Restore**.
+4. In **Preferences**, choose **Import Address Book**, select the backup and confirm **Replace and Restore**.
 5. Once everything is back, optionally clear the old settings: `dconf reset -f /org/gnome/shell/extensions/afterhours-ssh/`.
 
 Mounted project folders may need to be selected again if the share is not mounted when you restore.
@@ -107,13 +107,13 @@ OpenSSH handles authentication and passphrases. The address book stores local fi
 
 ## Address book and mounted projects
 
-In Manage Connections, drag a device onto a group or Ungrouped. Create groups by typing a new name in the connection editor. Select a device icon there. Panel position is in Launching.
+In Preferences, drag a device onto a group or Ungrouped. Create groups by typing a new name in the connection editor. Select a device icon there. Panel position is in Launching.
 
 ### CSV and JSON address books
 
 [Blank CSV template](Quack-Template.csv) · [Five fictional connections](Quack-Test.csv)
 
-Open **Manage Connections → Address Book Tools**. Choose **Download CSV Template** for a header row or **Download Test CSV** for examples. Save as UTF-8 CSV with commas or semicolons, one connection per line. Keep ports and hostnames formatted as text. Use the template headers in any order. Only Name and Host are required. Quote values containing commas and double any embedded quotes.
+Open **Preferences → Address Book Tools**. Choose **Download CSV Template** for a header row or **Download Test CSV** for examples. Save as UTF-8 CSV with commas or semicolons, one connection per line. Keep ports and hostnames formatted as text. Use the template headers in any order. Only Name and Host are required. Quote values containing commas and double any embedded quotes.
 
 | Column | Values |
 | --- | --- |
@@ -147,9 +147,9 @@ Enable **Show Existing SSH Transport** on a numeric IP profile. When you open th
 
 ### SFTP, WebDAV and FTP project folders
 
-In New Connection or Edit Connection, **Show Project Link** controls the chain icon in both the panel and Manage Connections. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
+In New Connection or Edit Connection, **Show Project Link** controls the chain icon in both the panel and Preferences. It defaults to off for routers, switches, firewalls and Wi-Fi devices and on for servers and workstations. A manual choice overrides the device default and travels with address book exports. Hiding the icon leaves Terminal, Files and any existing mount available. Copying a FUSE path does not grant an app access.
 
-The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Manage Connections. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The up arrow goes as far as the top of the share, so the project folder does not have to be inside the connection's path. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share and keeps the selected project folder for next time.
+The folder icon opens Nautilus. Select the chain link beside a connection in the panel or Preferences. Quack opens its preferences, requests a mount through GNOME when necessary, and opens the configured WebDAV folder or the SFTP mount. The up arrow goes as far as the top of the share, so the project folder does not have to be inside the connection's path. The header shows the connection and remote path. Navigate with the folder rows and up arrow, then press **Select**. Choose **Copy Local Path** for a filesystem path usable by apps with access to GVfs. **Open Mounted Folder** opens the selection in Files. **Choose Different Folder** reopens the selected directory on the same server. **Unmount** asks before disconnecting the whole share and keeps the selected project folder for next time.
 
 While a connection is mounted, its row in the panel menu also shows an eject button. It unmounts the share like ejecting in Files, without a separate confirmation; GNOME still warns if an application is using the share. The selected project folder is kept.
 
