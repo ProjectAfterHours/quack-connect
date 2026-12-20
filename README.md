@@ -1,4 +1,4 @@
-# Quack Connect · 1.6.0
+# Quack Connect · 1.7.0
 
 <img src="quack-panel.svg" width="96" alt="Blue duck outline with a terminal prompt">
 

@@ -8,7 +8,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 
 - UUID `quack-connect@projectafterhours.github.io`, schema `org.gnome.shell.extensions.quack-connect`, settings `/org/gnome/shell/extensions/quack-connect/`.
 - Up to 1.5.8 it was `afterhours-ssh@project-afterhours` ("Afterhours SSH"). Old CSV/JSON exports and full backups must keep importing.
-- Version lives in `metadata.json` (`version-name`). Current: 1.6.0.
+- Version lives in `metadata.json` (`version-name`). Current: 1.7.0.
 
 ## Code map
 
