@@ -84,7 +84,9 @@ export function openLines(window, profile, settings) {
     const hide = new Adw.SwitchRow({title: 'Hide Silent Lines',
         subtitle: 'Unnamed lines that have not answered Identify', active: true});
     for (const row of [find, setup, probe, hide]) tools.add(row);
-    const list = new Adw.PreferencesGroup({title: 'Lines'});
+    // GNOME's busy indicator, shown while Quack talks to the router.
+    const spinner = new Adw.Spinner({visible: false});
+    const list = new Adw.PreferencesGroup({title: 'Lines', header_suffix: spinner});
     page.add(list);
     let rows = [];
 
@@ -142,11 +144,13 @@ export function openLines(window, profile, settings) {
         if (running) return;
         const cancel = running = new Gio.Cancellable();
         for (const row of [find, setup, probe]) row.sensitive = false;
+        spinner.visible = true;
         Promise.resolve().then(() => work(cancel)).catch(error => {
             if (!cancel.is_cancelled()) message(dialog, 'Console Lines', error.message);
         }).finally(() => {
             running = null;
             if (cancel.is_cancelled()) return;
+            spinner.visible = false;
             for (const row of [find, setup, probe]) row.sensitive = true;
             render();
         });
