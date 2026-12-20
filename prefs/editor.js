@@ -28,30 +28,6 @@ function projectLinkIcon() {
 
 export function fill(window, settings) {
     checkedSettings(settings);
-    window.add_css_class('quack-connect');
-    const style = new Gtk.CssProvider();
-    style.load_from_string(`
-        .quack-connect button, .quack-connect button.destructive-action,
-        .quack-connect switch, .quack-connect switch slider,
-        .quack-connect .boxed-list row.activatable,
-        .quack-connect row.entry:focus-within { border-radius: 999px; }
-        .quack-connect .boxed-list, .quack-connect popover contents,
-        .quack-connect .dialog { border-radius: 20px; }
-        .quack-connect .quack-group { margin-top: 8px; }
-        .quack-connect .quack-group > box > list > row.header, .quack-connect .quack-loose {
-            background-color: alpha(var(--accent-color), 0.12);
-            border-radius: 999px;
-        }
-        .quack-connect .quack-group > box > list > row.header:hover {
-            background-color: alpha(var(--accent-color), 0.2);
-        }
-        .quack-connect .quack-group > box > list > row.header label.title,
-        .quack-connect .quack-loose label.title { font-weight: bold; }
-        .quack-connect button.destructive-action.pill { padding: 8px 22px; }
-    `);
-    const display = window.get_display();
-    Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1);
-    window.connect('destroy', () => Gtk.StyleContext.remove_provider_for_display(display, style));
     window.set_default_size(590, 670);
     const page = new Adw.PreferencesPage({title: 'Connections', icon_name: 'utilities-terminal-symbolic'});
     window.add(page);
@@ -135,8 +111,7 @@ export function fill(window, settings) {
         for (const [name, members] of groups(sorted)) {
             const section = new Adw.ExpanderRow({title: name, use_markup: false,
                 subtitle: members.length === 1 ? '1 connection' : members.length + ' connections'});
-            section.add_css_class('quack-group');
-            section.add_prefix(new Gtk.Image({icon_name: 'folder-symbolic', css_classes: ['accent']}));
+            section.add_prefix(new Gtk.Image({icon_name: 'folder-symbolic'}));
             for (const member of members) section.add_row(device(member));
             section.expanded = expanded.has(name);
             section.connect('notify::expanded', () => {
@@ -148,8 +123,6 @@ export function fill(window, settings) {
         }
         if (sorted.some(p => p.group)) {
             const ungrouped = new Adw.ActionRow({title: 'Ungrouped', subtitle: 'Drop here to remove a group assignment'});
-            ungrouped.add_css_class('quack-loose');
-            ungrouped.margin_top = 8;
             dropGroup(ungrouped, '', settings);
             add(ungrouped);
         }
@@ -161,7 +134,6 @@ export function fill(window, settings) {
     function edit(original = null) {
         const dialog = new Adw.Dialog({title: original ? 'Edit Connection' : 'New Connection',
             content_width: 460, content_height: 640});
-        dialog.add_css_class('quack-connect');
         const body = new Adw.ToolbarView();
         dialog.child = body;
         const bar = new Adw.HeaderBar();
@@ -170,7 +142,7 @@ export function fill(window, settings) {
             margin_bottom: 12, margin_top: 8});
         body.add_bottom_bar(footer);
         const del = new Gtk.Button({label: 'Delete', visible: !!original,
-            valign: Gtk.Align.CENTER, css_classes: ['destructive-action', 'pill']});
+            valign: Gtk.Align.CENTER, css_classes: ['destructive-action']});
         footer.append(del);
         const status = new Gtk.Label({label: original ? 'Changes save automatically' :
             'Enter a name and host to save automatically', wrap: true,
@@ -344,7 +316,7 @@ export function fill(window, settings) {
 
         let browsing = null;
         const browse = new Gtk.Button({label: 'Browse…', tooltip_text: 'Browse remote folders',
-            valign: Gtk.Align.CENTER, css_classes: ['pill']});
+            valign: Gtk.Align.CENTER});
         entries.path.add_suffix(browse);
         browse.connect('clicked', async () => {
             if (browsing || finished) return;
@@ -437,7 +409,6 @@ export function fill(window, settings) {
             stopTimer();
             const confirm = new Adw.AlertDialog({heading: 'Delete this connection?',
                 body: 'This removes only the local shortcut. Your SSH files stay unchanged.'});
-            confirm.add_css_class('quack-connect');
             confirm.add_response('cancel', 'Cancel');
             confirm.add_response('delete', 'Delete');
             confirm.close_response = 'cancel';

@@ -36,7 +36,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 ## Known third-party quirks
 
 - ddterm 64.1 crashes (`notebook is null`) if given a command while not running; Quack shows ddterm first, then sends the command.
-- Blur my Shell restyles `.popup-sub-menu`; Quack overrides it inside its own menu only.
+- The menu and Manage Connections use stock GNOME/libadwaita shapes (flat design, Dec 2026). Don't add custom rounded or pill styling back.
 - `firstIcon.icon is null` log errors come from GNOME's dash, not Quack.
 - GVfs shares a mount only for the identical address, username case included; see README troubleshooting.
 

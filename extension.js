@@ -84,7 +84,6 @@ export default class QuackConnect extends Extension {
         this.panelIcon = new St.Icon({gicon: duck, style_class: 'quack-panel-icon'});
         this.button.add_child(this.panelIcon);
         const menu = this.button.menu;
-        menu.actor.add_style_class_name('quack-menu');
         const row = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
         this.entry = new St.Entry({hint_text: 'Search connections…', x_expand: true,
             can_focus: true, style_class: 'quack-search'});
@@ -95,7 +94,7 @@ export default class QuackConnect extends Extension {
         // List every connection in a scrolling area, like GNOME's notification list. The section
         // stays registered with the menu, so activating a row still closes it.
         menu.box.remove_child(this.section.actor);
-        this.scroll = new St.ScrollView({overlay_scrollbars: true, style_class: 'quack-scroll', child: this.section.actor});
+        this.scroll = new St.ScrollView({style_class: 'quack-scroll', child: this.section.actor});
         this.scroll._delegate = this.section;
         menu.box.insert_child_above(this.scroll, row);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -212,7 +211,6 @@ export default class QuackConnect extends Extension {
         const host = (p, recent = false, parent = this.section) => () => {
 
             const row = new PopupMenu.PopupBaseMenuItem();
-            row.add_style_class_name('quack-row');
             if (parent !== this.section) row.add_style_class_name('quack-member');
             row.add_child(new St.Icon({gicon: deviceGicon(p), style_class: 'popup-menu-icon'}));
             const box = new St.BoxLayout({vertical: true, style_class: 'quack-host'});
@@ -283,8 +281,6 @@ export default class QuackConnect extends Extension {
                 group.menu.actor.enable_mouse_scrolling = false;
                 group.menu._needsScrollbar = () => false;
                 group.icon.icon_name = 'folder-symbolic';
-                group.add_style_class_name('quack-group');
-                group.icon.add_style_class_name('quack-folder');
                 const count = new St.Label({text: String(members.length),
                     style_class: 'quack-count', y_align: Clutter.ActorAlign.CENTER});
                 group.insert_child_above(count, group.label);

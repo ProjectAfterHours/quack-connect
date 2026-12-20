@@ -1,35 +1,15 @@
-.quack-search { width: 18em; padding: 0.55em 0.85em; border-radius: 99px; }
+/* Flat menu: rows, groups and buttons use GNOME's own menu shapes and only show a background
+   on hover or focus. */
+.quack-search { width: 18em; }
 .quack-host { width: 13em; spacing: 2px; }
 .quack-detail { font-size: 0.87em; color: rgba(146, 161, 182, 1); }
-.quack-action { padding: 0.55em; border-radius: 99px; background-color: rgba(128,128,128,0.2); }
-.quack-action:hover, .quack-action:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
-.popup-menu-item.quack-row { border-radius: 99px; }
-.quack-menu .popup-menu-item { border-radius: 99px; }
-.quack-menu .popup-sub-menu, .quack-menu .popup-menu-content { border-radius: 18px; }
+.quack-action { padding: 0.45em; border-radius: 8px; }
+.quack-action:hover, .quack-action:focus { background-color: rgba(255, 255, 255, 0.12); }
 .quack-title { spacing: 5px; }
 .quack-panel-icon { icon-size: 20px; -st-icon-style: symbolic; }
-.popup-menu-item.quack-group {
-    margin-top: 6px; border-radius: 99px; font-weight: bold;
-    background-color: rgba(128,128,128,0.18);
-}
-.popup-menu-item.quack-group:hover, .popup-menu-item.quack-group:focus,
-.popup-menu-item.quack-group:active { background-color: rgba(128,128,128,0.32); }
-.quack-group .quack-folder { color: -st-accent-color; }
-.quack-count { font-size: 0.85em; border-radius: 99px; padding: 2px 8px; background-color: rgba(128,128,128,0.24); }
+.quack-count { font-size: 0.87em; color: rgba(146, 161, 182, 1); }
 .popup-menu-item.quack-member:ltr { padding-left: 1.6em; }
 .popup-menu-item.quack-member:rtl { padding-right: 1.6em; }
-
-/* Keep grouped rows rounded under the Shell submenu theme. */
-.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member,
-.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:hover,
-.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:focus,
-.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:active,
-.quack-menu .popup-sub-menu .popup-menu-item.quack-row.quack-member:selected { border-radius: 99px; }
-
-/* Popup themes such as Blur my Shell draw an open group's background on the submenu's inner
-   box with square top corners. Round all four corners in this menu only. */
-.quack-menu .quack-scroll .popup-sub-menu,
-.quack-menu .quack-scroll .popup-sub-menu > StBoxLayout { border-radius: 18px; }
 
 /* About eight connection rows; longer lists scroll. */
 .quack-scroll { max-height: 26em; }

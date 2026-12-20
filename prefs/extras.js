@@ -264,7 +264,7 @@ function chooseFolder(window, profile, root, start, cancel, connection = false) 
         const view = new Adw.ToolbarView();
         const header = new Adw.HeaderBar();
         const up = new Gtk.Button({icon_name: 'go-up-symbolic', tooltip_text: 'Parent folder'});
-        const select = new Gtk.Button({label: connection ? 'Use This Folder' : 'Select', css_classes: ['suggested-action', 'pill']});
+        const select = new Gtk.Button({label: connection ? 'Use This Folder' : 'Select', css_classes: ['suggested-action']});
         header.pack_start(up);
         header.pack_end(select);
         view.add_top_bar(header);
