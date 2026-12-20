@@ -319,24 +319,29 @@ export async function logIn(session, start, device) {
 // Listens first; only a silent line gets an Enter, and a second one only when the device asks
 // for it ("Press RETURN to get started"). Quack logs in to the device only when it is given a
 // device login, and only after the device asked for one.
-export async function probeLine(profile, line, password, device = null) {
+// With a device login, a login prompt is answered. Identify reads a name from a prompt such as
+// "firepower login:" without logging in; a login test (test = true) logs in there too.
+export async function probeLine(profile, line, password, device = null, test = false) {
     const session = new Session(profile, `${profile.user}:${line.tty}`, password);
     try {
         const start = await session.login();
         const output = () => session.text.slice(start).replace(/^.*\r?\n/, '');
         const flooded = () => session.text.length - start > 65536;
+        const answers = () => device && (classify(output())?.state === 'login' ||
+            (test && HOST_LOGIN.test(clean(output()))));
         await session.wait(1.5, () => flooded());
         if (flooded()) return {state: 'output', note: 'The device sends output on its own, often a speed mismatch'};
         const heard = classify(output());
-        if (heard) return {...heard, note: heard.note ?? 'Read from output already on the line; nothing sent'};
-        if (session.ended && !clean(output()).trim())
+        if (heard && !answers())
+            return {...heard, note: heard.note ?? 'Read from output already on the line; nothing sent'};
+        if (!heard && session.ended && !clean(output()).trim())
             return {state: 'failed', note: 'The router closed the connection to this line'};
-        for (let enters = 1; enters <= 2; enters++) {
+        for (let enters = 1; enters <= 2 && !heard; enters++) {
             session.send('\r');
             await session.wait(5, () => flooded() || classify(output()) !== null);
             if (flooded() || classify(output()) || !/press (?:return|enter)/i.test(output())) break;
         }
-        if (device && classify(output())?.state === 'login')
+        if (answers())
             return await logIn(session, session.text.length - output().length, device);
         return verdict(output());
     } finally {

@@ -8,7 +8,8 @@ import Gio from 'gi://Gio';
 import {message} from './extras.js';
 import {read, savedLines} from '../model.js';
 import {
-    findLines, writeConfig, runCommands, setupCommands, nameCommands, identify, states, NAME, LoginError
+    findLines, writeConfig, runCommands, setupCommands, nameCommands, identify, probeLine, states, NAME,
+    LoginError
 } from './router.js';
 import {lookup, store, forget, parseLogin, deviceLogin} from '../secrets.js';
 
@@ -307,6 +308,37 @@ export function openLines(window, profile, settings) {
         }
     }));
 
+    // Logs in to one line the way opening it from the menu would, and keeps the result for the
+    // line. Nothing is saved: the login comes from the dialog. Returns [title, detail].
+    async function testLogin(parent, line, login) {
+        const routerLogin = await routerPassword(parent, profile);
+        if (routerLogin === null) return ['Test cancelled', 'The router password is needed to reach the line.'];
+        let found;
+        try {
+            found = (await findLines(profile, routerLogin)).find(item => item.port === line.port);
+        } catch (error) {
+            if (error instanceof LoginError && error.refused && await forget(profile.id, 'router').catch(() => false))
+                error.message += ' Quack forgot the saved router password.';
+            throw error;
+        }
+        if (!found) return ['Line not found', 'The router no longer shows this line. Find Lines again.'];
+        const result = found.inUse ? {state: 'busy'} : found.ready ?
+            await probeLine(profile, found, routerLogin, login, true) : {state: 'unready'};
+        lines = lines.map(item => item.port === line.port ? {...item, inUse: found.inUse, state: result.state,
+            detected: result.name ?? item.detected, note: result.note} : item);
+        save();
+        render();
+        const named = result.name ? ` The device answers as ${result.name}.` : '';
+        if (result.note?.startsWith('Logged in'))
+            return ['Logged in', result.name ? named.trim() : 'The prompt shows no device name.'];
+        if (result.state === 'refused') return ['Login refused', 'Check the username and password.'];
+        if (result.state === 'login' || result.note === 'Read from its login prompt')
+            return ['The device asks for a login', 'Enter a username and password to test.'];
+        if (result.state === 'identified') return ['No login asked', `The device is already at its prompt.${named}`];
+        if (result.state === 'busy') return ['In use', 'Someone is connected to this line, so Quack left it alone.'];
+        return [states[result.state], result.note ?? ''];
+    }
+
     // The name is the line's location on the router; the login is this line's own device login.
     function editLine(line) {
         run(async () => {
@@ -315,9 +347,31 @@ export function openLines(window, profile, settings) {
             const user = new Adw.EntryRow({title: 'Device Username', text: saved?.user ?? ''});
             const password = new Adw.PasswordEntryRow({title: saved ? 'Device Password (leave empty to keep)' :
                 'Device Password', activates_default: true});
+            const test = new Adw.ButtonRow({title: 'Test Login', start_icon_name: 'system-run-symbolic'});
+            const result = new Adw.ActionRow({visible: false, subtitle_lines: 3});
+            const spinner = new Adw.Spinner();
+            result.add_prefix(spinner);
+            const extra = boxed(name, user, password, test, result);
+            test.connect('activated', async () => {
+                test.sensitive = false;
+                spinner.visible = result.visible = true;
+                result.title = 'Testing…';
+                result.subtitle = 'Quack opens the line, logs in, reads the prompt and logs out.';
+                const typed = user.text.trim() ? {user: user.text.trim(), password: password.text || saved?.password || ''}
+                    : null;
+                try {
+                    const login = typed ?? parseLogin(await lookup(profile.id, 'device', '').catch(() => null));
+                    [result.title, result.subtitle] = await testLogin(extra.root, line, login);
+                } catch (error) {
+                    [result.title, result.subtitle] = ['Test failed', error.message];
+                } finally {
+                    spinner.visible = false;
+                    test.sensitive = true;
+                }
+            });
             if (!await ask(dialog, `Edit ${line.name || line.port}`, `${line.port}, line ${line.tty}. The name is ` +
                 'saved on the router. Leave the username empty to use the default device login.',
-                boxed(name, user, password), 'Save')) return;
+                extra, 'Save')) return;
             if (user.text.trim()) {
                 const login = {user: user.text.trim(), password: password.text || saved?.password || ''};
                 await store(profile.id, 'device', line.port, `${profile.name} ${line.port} device login`,
