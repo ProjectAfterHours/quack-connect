@@ -18,7 +18,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 - `alerts.js`: quack sound (`quack.wav`, CC0; `quack-local.mp3` overrides).
 - `prefs.js` + `prefs/`: editor, extras (browser, project dialog, import/export), backup, csv.
 - `tests/`: model, csv, session, backup.
-- Protocols all go through GVfs: `sftp`, `davs`/`dav`, `ftp`, `ftps` (explicit, 21), `ftpis` (implicit, 990). S3 was deliberately parked (would need rclone + GNOME Keyring).
+- Protocols all go through GVfs: `sftp`, `davs`/`dav`, `ftp`, `ftps` (explicit, 21), `ftpis` (implicit, 990), `smb` (path starts with the share; FUSE folder `smb-share:`). S3 was deliberately parked (would need rclone + GNOME Keyring).
 
 ## Build, test, release
 
