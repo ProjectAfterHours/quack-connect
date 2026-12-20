@@ -82,7 +82,7 @@ export function openLines(window, profile, settings) {
     const setup = new Adw.ButtonRow({title: 'Set Up Lines…', start_icon_name: 'emblem-system-symbolic'});
     const probe = new Adw.ButtonRow({title: 'Identify Devices', start_icon_name: 'system-search-symbolic'});
     const hide = new Adw.SwitchRow({title: 'Hide Silent Lines',
-        subtitle: 'Unnamed lines where nothing answered the last time', active: true});
+        subtitle: 'Unnamed lines that have not answered Identify', active: true});
     for (const row of [find, setup, probe, hide]) tools.add(row);
     const list = new Adw.PreferencesGroup({title: 'Lines'});
     page.add(list);
@@ -91,11 +91,16 @@ export function openLines(window, profile, settings) {
     function status(text) {
         list.description = text;
     }
+    // A line is worth showing once it has a name or a device answered Identify on it.
+    function shown(line) {
+        return !hide.active || line.name || !['silent', 'unready', undefined].includes(line.state);
+    }
     function summary() {
         const named = lines.filter(line => line.name).length;
         const check = lines.filter(line => attention.includes(line.state)).length;
-        return lines.length ? `${lines.length} lines, ${named} named` + (check ? `, ${check} to check` : '') :
-            'Find Lines reads the async lines from the router.';
+        const hidden = lines.filter(line => !shown(line)).length;
+        return lines.length ? `${lines.length} lines, ${named} named` + (check ? `, ${check} to check` : '') +
+            (hidden ? `, ${hidden} hidden` : '') : 'Find Lines reads the async lines from the router.';
     }
     function save() {
         saveLines(settings, profile.id, lines);
@@ -110,7 +115,7 @@ export function openLines(window, profile, settings) {
 
     function render() {
         for (const row of rows) list.remove(row);
-        rows = lines.filter(line => !(hide.active && !line.name && line.state === 'silent')).map(line => {
+        rows = lines.filter(shown).map(line => {
             const details = [line.port, `line ${line.tty}`, line.speed];
             if (line.state) details.push(states[line.state]);
             if (line.detected && line.name && line.detected !== line.name) details.push(`answers as ${line.detected}`);
