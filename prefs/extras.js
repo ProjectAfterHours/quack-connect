@@ -358,6 +358,11 @@ export async function browseRemote(window, profile, cancel) {
     return selected && !cancel.is_cancelled() ? remotePath(selected) : null;
 }
 
+// Pango hyphenates long words when it wraps them, which would show share=d-ata for share=data.
+function unhyphenated(text) {
+    return `<span insert_hyphens="false">${GLib.markup_escape_text(text, -1)}</span>`;
+}
+
 async function manageProject(window, p, settings, cancel) {
     const label = familyName(p);
     const {mount, current, operation} = await ensureMount(window, Gio.File.new_for_uri(filesUri(p)), cancel);
@@ -382,8 +387,8 @@ async function manageProject(window, p, settings, cancel) {
             if (!belongs(path, mountBase)) throw Error('Choose a folder on this share.');
             rememberProject(settings, p.id, path);
         }
-        const dialog = new Adw.AlertDialog({heading: label + ' project', body_use_markup: false,
-            body: p.name + '\n' + path + '\n\nEdits affect the server. Share only the intended project folder.'});
+        const dialog = new Adw.AlertDialog({heading: label + ' project', body_use_markup: true,
+            body: unhyphenated(p.name + '\n' + path + '\n\nEdits affect the server. Share only the intended project folder.')});
         for (const [id, label] of [['copy', 'Copy Local Path'], ['open', 'Open Mounted Folder'],
             ['change', 'Choose Different Folder'], ['unmount', 'Unmount…'], ['close', 'Close']])
             dialog.add_response(id, label);
@@ -397,8 +402,8 @@ async function manageProject(window, p, settings, cancel) {
             continue;
         }
         if (result === 'unmount') {
-            const confirm = new Adw.AlertDialog({heading: 'Unmount ' + label + ' share?', body_use_markup: false,
-                body: 'This disconnects the entire share at ' + mountBase + '. Save your work and close files in other apps first.'});
+            const confirm = new Adw.AlertDialog({heading: 'Unmount ' + label + ' share?', body_use_markup: true,
+                body: unhyphenated('This disconnects the entire share at ' + mountBase + '. Save your work and close files in other apps first.')});
             confirm.add_response('cancel', 'Cancel');
             confirm.add_response('unmount', 'Unmount');
             confirm.set_close_response('cancel');
