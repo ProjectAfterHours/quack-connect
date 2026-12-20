@@ -36,6 +36,17 @@ export function fill(window, settings) {
     const group = new Adw.PreferencesGroup({title: 'Address Book',
         description: 'Drag a connection onto a group to move it. Use the link button to mount a project and copy its local path.'});
     page.add(group);
+    // Filters the list in place by name, host, user, group, port or path. Ctrl+F focuses it.
+    const filter = new Gtk.SearchEntry({placeholder_text: 'Search', valign: Gtk.Align.CENTER});
+    group.header_suffix = filter;
+    filter.connect('search-changed', () => refresh());
+    filter.connect('stop-search', () => {
+        filter.text = '';
+    });
+    const keys = new Gtk.ShortcutController({scope: Gtk.ShortcutScope.GLOBAL});
+    keys.add_shortcut(new Gtk.Shortcut({trigger: Gtk.ShortcutTrigger.parse_string('<Control>f'),
+        action: Gtk.CallbackAction.new(() => filter.grab_focus())}));
+    window.add_controller(keys);
     const prefs = new Adw.PreferencesGroup({title: 'Launching'});
     page.add(prefs);
     const positions = ['left', 'center', 'right'];
@@ -96,7 +107,10 @@ export function fill(window, settings) {
         create.add_prefix(new Gtk.Image({icon_name: 'list-add-symbolic'}));
         create.connect('activated', () => edit());
         add(create);
-        const sorted = search(profiles, '');
+        const query = filter.text.trim();
+        const sorted = search(profiles, query);
+        if (query && !sorted.length)
+            add(new Adw.ActionRow({title: 'No Matching Connections', use_markup: false, subtitle: `Nothing matches “${query}”`}));
         function device(p) {
             const row = new Adw.ActionRow({title: p.name, use_markup: false, activatable: true,
                 subtitle: [(p.user ? p.user + '@' : '') + p.host + (p.path ?? ''), p.port, methodName(p)].filter(Boolean).join('  ·  ')});
@@ -115,15 +129,17 @@ export function fill(window, settings) {
                 subtitle: members.length === 1 ? '1 connection' : members.length + ' connections'});
             section.add_prefix(new Gtk.Image({icon_name: 'folder-symbolic'}));
             for (const member of members) section.add_row(device(member));
-            section.expanded = expanded.has(name);
+            // While searching, groups open to show what matched.
+            section.expanded = !!query || expanded.has(name);
             section.connect('notify::expanded', () => {
+                if (query) return;
                 if (section.expanded) expanded.add(name);
                 else expanded.delete(name);
             });
             dropGroup(section, name, settings);
             add(section);
         }
-        if (sorted.some(p => p.group)) {
+        if (!query && sorted.some(p => p.group)) {
             const ungrouped = new Adw.ActionRow({title: 'Ungrouped', subtitle: 'Drop here to remove a group assignment'});
             dropGroup(ungrouped, '', settings);
             add(ungrouped);
