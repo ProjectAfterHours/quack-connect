@@ -16,7 +16,7 @@ export function userCancelled(e) {
         e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED) || e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.FAILED_HANDLED));
 }
 
-function message(window, heading, body) {
+export function message(window, heading, body) {
     const notice = new Adw.AlertDialog({heading, body, body_use_markup: false});
     notice.add_response('close', 'Close');
     notice.present(window);

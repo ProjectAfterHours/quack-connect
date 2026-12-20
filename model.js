@@ -54,7 +54,8 @@ export function validate(p) {
             throw Error('Enter an absolute remote path such as / or /webdav/ without dot segments.');
         if (p.protocol === 'smb' && !/^\/[^/]/.test(p.path))
             throw Error('Start the path with the share name, such as /Public/.');
-        if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor || p.sftp !== undefined)
+        if ((p.auth !== undefined && p.auth !== 'auto') || p.identity || p.certificate || p.monitor || p.sftp !== undefined ||
+            p.terminalServer !== undefined)
             throw Error(`${familyName(p)} uses GNOME sign-in. Remove SSH options.`);
     } else if (p?.path !== undefined) {
         throw Error('Choose WebDAV, FTP or SMB to use a remote path.');
@@ -81,6 +82,10 @@ export function validate(p) {
         throw Error('Invalid project link preference.');
     if (p.sftp !== undefined && typeof p.sftp !== 'boolean')
         throw Error('Invalid SFTP preference.');
+    if (p.terminalServer !== undefined && typeof p.terminalServer !== 'boolean')
+        throw Error('Invalid terminal server preference.');
+    if (p.terminalServer && (p.device !== 'Router' || !p.user))
+        throw Error('A terminal server needs the Router icon and a username.');
     authArgs(p);
     return p;
 }
@@ -98,6 +103,26 @@ export function command(p, terminal) {
     return [terminal, '--', '/usr/bin/ssh', ...authArgs(p),
         ...(p.port ? ['-p', p.port] : []), ...(p.user ? ['-l', p.user] : []),
         '--', p.host];
+}
+
+// Reverse SSH to one terminal-server line. With -e none, "~break" reaches the router, which
+// sends a BREAK down the line (IOS ignores OpenSSH's own ~B).
+export function lineCommand(p, tty, terminal) {
+    validate(p);
+    if (!p.terminalServer || !Number.isInteger(tty) || tty < 0) throw Error('Not a console line.');
+    return [terminal, '--', '/usr/bin/ssh', '-e', 'none', ...authArgs(p),
+        ...(p.port ? ['-p', p.port] : []), '-l', `${p.user}:${tty}`, '--', p.host];
+}
+
+// Lines Preferences found on a terminal server: [{port, tty, speed, name, ready, state, ...}].
+export function savedLines(settings, id) {
+    try {
+        const lines = JSON.parse(settings.get_string('console-lines'))[id];
+        return Array.isArray(lines) ? lines.filter(line => /^\d+\/\d+\/\d+$/.test(line?.port) &&
+            Number.isInteger(line.tty) && typeof line.name === 'string') : [];
+    } catch {
+        return [];
+    }
 }
 
 export function filesUri(p) {
@@ -149,7 +174,7 @@ function filePath(path) {
         throw Error('Select a local file with a simple absolute path.');
 }
 
-function authArgs(p) {
+export function authArgs(p) {
     const pub = ['-o', 'PreferredAuthentications=publickey'];
     switch (p.auth ?? 'auto') {
     case 'auto': return [];
@@ -220,8 +245,8 @@ export function transfer(text, ssh, existing) {
         if (!['afterhours-1', 'quack-connect-2'].includes(data.format) || !Array.isArray(data.profiles))
             throw Error('Choose a Quack Connect or Afterhours SSH address book.');
         for (const item of data.profiles) {
-            const {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path} = item;
-            add({name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path,
+            const {name, host, user, port, group, favorite, device, sftp, terminalServer, showProjectLink, auth, identity, certificate, protocol, path} = item;
+            add({name, host, user, port, group, favorite, device, sftp, terminalServer, showProjectLink, auth, identity, certificate, protocol, path,
                 id: GLib.uuid_string_random()});
         }
     }
@@ -230,8 +255,8 @@ export function transfer(text, ssh, existing) {
 
 export function exportBook(list) {
     return JSON.stringify({format: 'quack-connect-2', profiles: list.map(p => {
-        const {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path} = validate(p);
-        return {name, host, user, port, group, favorite, device, sftp, showProjectLink, auth, identity, certificate, protocol, path};
+        const {name, host, user, port, group, favorite, device, sftp, terminalServer, showProjectLink, auth, identity, certificate, protocol, path} = validate(p);
+        return {name, host, user, port, group, favorite, device, sftp, terminalServer, showProjectLink, auth, identity, certificate, protocol, path};
     })}, null, 2);
 }
 

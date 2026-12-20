@@ -6,6 +6,7 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {playQuack} from '../alerts.js';
 import {browseRemote, userCancelled, tools, draggable, dropGroup, mountFolder, rememberProject} from './extras.js';
+import {openLines} from './lines.js';
 import {
     protocolNames, protocols, hasPath, isDav, isEncrypted, defaultPort, familyName, filesUri,
     showsProjectLink, checkedSettings, devices, deviceGicon, validate, methodName, methods, labels,
@@ -199,6 +200,28 @@ export function fill(window, settings) {
             link.visible = !sftp.visible || sftp.active;
             queue();
         });
+        const server = new Adw.SwitchRow({title: 'Terminal Server',
+            subtitle: 'Reach console lines on async serial ports through this router (Cisco IOS)',
+            active: original?.terminalServer ?? false});
+        fields.add(server);
+        const consoles = new Adw.ActionRow({title: 'Console Lines', subtitle: 'Find, set up, identify and name the lines',
+            activatable: true});
+        consoles.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+        fields.add(consoles);
+        function showServer() {
+            server.visible = sftp.visible && devices[type.selected] === 'Router';
+            consoles.visible = server.visible && server.active;
+        }
+        server.connect('notify::active', () => {
+            showServer();
+            queue();
+        });
+        consoles.connect('activated', () => {
+            persist();
+            const profile = read(settings).find(p => p.id === id);
+            if (profile?.terminalServer) openLines(dialog, profile, settings);
+            else report('Enter a name, host and username first.', true);
+        });
         const linkChanged = link.connect('notify::active', () => {
             linkOverride = link.active;
             dirty = true;
@@ -211,6 +234,7 @@ export function fill(window, settings) {
                 GObject.signal_handler_unblock(link, linkChanged);
             }
             icon.gicon = deviceGicon({device: devices[type.selected]});
+            showServer();
             queue();
         });
         const monitor = new Adw.SwitchRow({title: 'Show Existing SSH Transport',
@@ -274,6 +298,7 @@ export function fill(window, settings) {
             const remote = hasPath(kind);
             auth.visible = monitor.visible = sftp.visible = !remote;
             link.visible = !sftp.visible || sftp.active;
+            showServer();
             entries.path.visible = remote;
             entries.host.title = remote ? 'Hostname or IP address' : 'Host or SSH alias';
             entries.port.title = remote ? `Port (default ${defaultPort(kind)})` : 'Port (optional)';
@@ -312,6 +337,7 @@ export function fill(window, settings) {
             }
             if (linkOverride !== undefined) profile.showProjectLink = linkOverride;
             if (!hasPath(profile) && !sftp.active) profile.sftp = false;
+            if (server.visible && server.active) profile.terminalServer = true;
             if (auth.visible && identity.visible) {
                 if (!paths.identity) throw Error('Choose an identity file.');
                 profile.identity = paths.identity;
@@ -454,12 +480,13 @@ export function fill(window, settings) {
         const raw = settings.get_string('project-request');
         if (!raw) return;
         settings.reset('project-request');
-        const [stamp, id] = raw.split(':');
+        const [stamp, id, kind] = raw.split(':');
         const age = GLib.get_real_time() - Number(stamp);
         if (!(age >= 0 && age < 30000000)) return;
         try {
             const profile = read(settings).find(p => p.id === id);
-            if (profile) mountFolder(window, profile, settings);
+            if (profile?.terminalServer && kind === 'lines') openLines(window, profile, settings);
+            else if (profile && !kind) mountFolder(window, profile, settings);
         } catch (error) {
             console.warn(error.message);
         }

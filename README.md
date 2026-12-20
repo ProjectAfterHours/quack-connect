@@ -53,6 +53,23 @@ Enter the server, a starting folder such as `/` and your username. Leave the use
 
 Choose **SMB (Windows share)** in New Connection for a Windows, Samba or NAS share. Enter the server and a path that starts with the share name, such as `/Public/` or `/Public/Projects/`. The default port is 445. SMB connections work like WebDAV and FTP: the row opens the share in Files, the chain button manages a project folder and copies its local path, and the eject button unmounts. GNOME asks for the username, domain and password, and can remember them in the keyring. To save a domain account in Quack, enter the username as `DOMAIN;username`. This requires the GVfs SMB backend (gvfs-backends on Ubuntu). Whether traffic is signed or encrypted depends on the server's SMB settings.
 
+## Terminal servers (console lines)
+
+A Cisco IOS router with an async serial module (for example a NIM-16A or NIM-24A with octal cables) can act as a console server: each line connects to a device's console port, and you reach that console by SSH to the router as `username:line`. Quack lists those lines by device name, so you don't have to remember which port is which.
+
+1. Add the router as an SSH connection with the **Router** device icon and a username, and turn on **Terminal Server**. The user needs privilege level 15 on the router.
+2. Open the router once from the menu and accept its host key. Quack refuses routers whose key it does not know.
+3. In the connection editor, open **Console Lines**:
+   - **Find Lines** reads `show line` and `show running-config | section ^line`: each line's port, line number, speed, whether it is in use, its `location` name and whether it is set up.
+   - **Set Up Lines…** configures only the lines that are not set up yet: it adds `ssh` to `transport input` (it never removes a transport someone allowed), then `login local` (unless the line already has a login), `no exec`, `stopbits 1`, `flowcontrol none` and `exec-timeout 0 0`. It leaves the speed as it is, saves with `write memory` and reads the lines again to check.
+   - **Identify Devices** connects to each set-up line that is not in use and reads the attached device's prompt, such as `c1300x-lab#`. It listens first and sends a single Enter only to a silent line. It leaves devices in ROMMON, a bootloader, starting up, a setup dialog or at `--More--` alone, and it never logs in to the devices themselves. Names it finds for unnamed lines are written to the router as `location <name>` after you confirm. A named line whose device answers with a different name shows "answers as …". Lines that need you, such as **Login required**, **Wrong speed** or **Failed**, are listed at the end.
+   - The pencil renames a line (`location`), and the clear button runs `clear line` on a line that is in use.
+4. Named lines appear in the menu under **Router name Consoles**, and searching finds them by name or port. Select one to open its console in your terminal with `ssh -e none -l username:line router`.
+
+To send a break, for example to reach ROMMON during a reload, press Enter, then type `~break`. The router turns that into a real BREAK on the line. IOS ignores OpenSSH's own `~B`, so Quack turns off OpenSSH's `~` shortcuts for console lines.
+
+Every configuration change shows the exact commands before it is sent. Each action asks for the router password, because every line is its own SSH login. Quack hands it to ssh through `askpass.js` for that one action and never saves it. With an SSH key on the router, no password is needed. Quack shows line speeds but does not change them yet.
+
 ## SSH disconnect alerts
 
 In Preferences, open **SSH Disconnect Alerts**. New SSH terminal sessions launched by Quack Connect can flash the duck red three times and show a desktop notification that stays in GNOME’s notification list after the banner closes. Sound is off by default. Use **Test Quack** to hear one sample even when sound alerts are off. Enabling sound plays one quack per detected lost session. Overlapping flashes share a single animation.
@@ -130,6 +147,7 @@ Open **Preferences → Address Book Tools**. Choose **Download CSV Template** fo
 | Authentication | Automatic (required for WebDAV), Password, SSH agent, SSH key or SSH certificate |
 | ShowProjectLink | Blank follows the device default. Yes or No overrides it. |
 | SFTP | Blank or Yes for SSH devices that support SFTP. No hides the folder and chain buttons. SSH only. |
+| TerminalServer | Yes for a Cisco router used as a console server (needs the Router device and a username). |
 | IdentityFile, CertificateFile | Absolute local paths. SSH key requires IdentityFile. SSH certificate requires both. Never paste passwords or key contents. |
 
 **Import Address Book** detects CSV or JSON. Review the preview before importing. CSV and portable JSON imports skip existing and repeated names regardless of case. Correct CSV errors using the displayed line numbers or import only the valid rows. Cancel leaves the address book unchanged. Files must be local and at most 2 MiB.

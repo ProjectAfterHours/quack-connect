@@ -7,6 +7,7 @@ const demo = importBook(file('Quack-Test.csv'), []);
 check(demo.added.length === 5 && !demo.errors.length && demo.added[1].showProjectLink);
 check(demo.added[2].sftp === false && demo.added[0].sftp === undefined);
 check(importBook(exportCsv(demo.added), []).added[2].sftp === false);
+check(demo.added[1].terminalServer === true && importBook(exportCsv(demo.added), []).added[1].terminalServer === true);
 check(importBook('Name,Host,SFTP\nA,a.invalid,Yes', []).added[0].sftp === undefined);
 check(exportCsv([]).trim() === file('Quack-Template.csv').trim());
 check(importBook(exportCsv(demo.added), demo.added).skipped === 5);

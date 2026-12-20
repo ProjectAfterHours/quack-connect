@@ -13,7 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playQuack} from './alerts.js';
 import {
     call, hasPath, isEncrypted, filesUri, showsProjectLink, checkedSettings, sshPeers, hasTransport,
-    deviceGicon, command, methodName, groups, read, search, loginUri, sftpUri, mountFor
+    deviceGicon, command, lineCommand, savedLines, methodName, groups, read, search, loginUri, sftpUri, mountFor
 } from './model.js';
 
 export default class QuackConnect extends Extension {
@@ -118,9 +118,10 @@ export default class QuackConnect extends Extension {
             this.render();
             this.entry.grab_key_focus();
         });
-        this.settings.connectObject('changed::profiles', () => {
+        const settingsChanged = () => {
             if (menu.isOpen) this.render();
-        }, this.button);
+        };
+        this.settings.connectObject('changed::profiles', settingsChanged, 'changed::console-lines', settingsChanged, this.button);
         // Show or hide the eject buttons while the menu is open.
         const mountsChanged = () => {
             if (menu.isOpen) this.render();
@@ -162,13 +163,14 @@ export default class QuackConnect extends Extension {
         return true;
     }
 
-    async preferences(create = false, project = null) {
+    // kind 'lines' opens a terminal server's Console Lines instead of its project.
+    async preferences(create = false, project = null, kind = '') {
         if (this.pendingPrefs) return;
         const settings = this.settings;
         const request = new Gio.Cancellable();
         this.pendingPrefs = request;
         try {
-            if (project) settings.set_string('project-request', GLib.get_real_time() + ':' + project.id);
+            if (project) settings.set_string('project-request', [GLib.get_real_time(), project.id, kind].join(':'));
             if (create) settings.set_boolean('new-profile', true);
             // A running preferences window consumes the settings request directly.
             if (this.focusPreferences()) return;
@@ -263,10 +265,46 @@ export default class QuackConnect extends Extension {
             row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scroll, row));
             parent.addMenuItem(row);
         };
+        // A console line of a terminal server; activating it opens the device's console.
+        const consoleLine = (p, line, parent = this.section) => () => {
+            const row = new PopupMenu.PopupBaseMenuItem();
+            if (parent !== this.section) row.add_style_class_name('quack-member');
+            row.add_child(new St.Icon({icon_name: 'utilities-terminal-symbolic', style_class: 'popup-menu-icon'}));
+            const box = new St.BoxLayout({vertical: true, style_class: 'quack-host', x_expand: true});
+            box.add_child(new St.Label({text: line.name || line.detected}));
+            box.add_child(new St.Label({text: `${p.name} · ${line.port} · line ${line.tty}`, style_class: 'quack-detail'}));
+            row.add_child(box);
+            row.connect('activate', () => this.launch(p, false, line));
+            row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scroll, row));
+            parent.addMenuItem(row);
+        };
+        // Lines named on the router or by Identify; the rest are managed in Preferences.
+        const consoleLines = p => savedLines(this.settings, p.id).filter(line => line.ready && (line.name || line.detected));
+        const submenu = (name, count, icon) => {
+            const group = new PopupMenu.PopupSubMenuMenuItem(name, true);
+            // A submenu is its own St.ScrollView. The connection list already scrolls, so keep
+            // the group from scrolling on its own: it would swallow wheel events, and on short
+            // screens GNOME's scrolled mode shrinks it to nothing inside the list.
+            group.menu.actor.enable_mouse_scrolling = false;
+            group.menu._needsScrollbar = () => false;
+            group.icon.gicon = icon;
+            const label = new St.Label({text: String(count),
+                style_class: 'quack-detail', y_align: Clutter.ActorAlign.CENTER});
+            group.insert_child_above(label, group.label);
+            this.section.addMenuItem(group);
+            return group;
+        };
         if (q) {
             const found = search(list, q);
             if (found.length === 1) this.onlyMatch = found[0];
             items.push(...found.map(p => host(p)));
+            const words = q.toLowerCase().split(/\s+/);
+            for (const p of list.filter(p => p.terminalServer)) {
+                for (const line of consoleLines(p)) {
+                    const text = [line.name, line.detected, line.port, p.name].join(' ').toLowerCase();
+                    if (words.every(word => text.includes(word))) items.push(consoleLine(p, line));
+                }
+            }
         } else {
             const sorted = search(list, '');
             for (const p of sorted.filter(p => p.favorite)) items.push(host(p));
@@ -275,18 +313,17 @@ export default class QuackConnect extends Extension {
                     .filter(p => p && !p.favorite) : [];
             for (const p of recent) items.push(host(p, true));
             for (const [name, members] of groups(sorted)) items.push(() => {
-                const group = new PopupMenu.PopupSubMenuMenuItem(name, true);
-                // A submenu is its own St.ScrollView. The connection list already scrolls, so keep
-                // the group from scrolling on its own: it would swallow wheel events, and on short
-                // screens GNOME's scrolled mode shrinks it to nothing inside the list.
-                group.menu.actor.enable_mouse_scrolling = false;
-                group.menu._needsScrollbar = () => false;
-                group.icon.icon_name = 'folder-symbolic';
-                const count = new St.Label({text: String(members.length),
-                    style_class: 'quack-detail', y_align: Clutter.ActorAlign.CENTER});
-                group.insert_child_above(count, group.label);
-                this.section.addMenuItem(group);
+                const group = submenu(name, members.length, new Gio.ThemedIcon({name: 'folder-symbolic'}));
                 for (const member of members) host(member, false, group.menu)();
+            });
+            for (const p of sorted.filter(p => p.terminalServer)) items.push(() => {
+                const lines = consoleLines(p);
+                const group = submenu(p.name + ' Consoles', lines.length, deviceGicon(p));
+                for (const line of lines) consoleLine(p, line, group.menu)();
+                const hint = new PopupMenu.PopupMenuItem('Break: press Enter, then type ~break',
+                    {reactive: false, can_focus: false, style_class: 'quack-member quack-detail'});
+                group.menu.addMenuItem(hint);
+                group.menu.addAction('Console Lines…', () => this.preferences(false, p, 'lines'));
             });
             items.push(...sorted.filter(p => !p.group && !p.favorite && !recent.includes(p)).map(p => host(p)));
         }
@@ -298,7 +335,7 @@ export default class QuackConnect extends Extension {
         for (const add of items) add();
     }
 
-    terminalCommand(p) {
+    terminalCommand(p, line = null) {
         const ddterm = this.settings.get_boolean('ddterm');
         const terminal = ddterm ?
             GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions',
@@ -307,10 +344,11 @@ export default class QuackConnect extends Extension {
         if (!terminal || !GLib.file_test(terminal, GLib.FileTest.IS_EXECUTABLE) ||
             !GLib.file_test('/usr/bin/ssh', GLib.FileTest.IS_EXECUTABLE))
             throw Error('Terminal or OpenSSH unavailable');
-        // command() returns [terminal, '--', '/usr/bin/ssh', ...ssh arguments].
-        const sshArgs = command(p, terminal).slice(3);
+        // Both return [terminal, '--', '/usr/bin/ssh', ...ssh arguments].
+        const sshArgs = (line ? lineCommand(p, line.tty, terminal) : command(p, terminal)).slice(3);
         // ddterm otherwise names the tab after the program it starts.
-        const launcher = ddterm ? [terminal, `--title=SSH · ${p.name}`, '--'] : [terminal, '--'];
+        const title = line ? `Console · ${line.name || line.detected}` : `SSH · ${p.name}`;
+        const launcher = ddterm ? [terminal, `--title=${title}`, '--'] : [terminal, '--'];
         const gjs = GLib.find_program_in_path('gjs');
         if (!this.settings.get_boolean('loss-alerts') || !gjs)
             return [...launcher, '/usr/bin/ssh', ...sshArgs];
@@ -318,7 +356,7 @@ export default class QuackConnect extends Extension {
         return [...launcher, gjs, '-m', watcher, Gio.DBus.session.get_unique_name(), p.id, ...sshArgs];
     }
 
-    async launch(p, files = false) {
+    async launch(p, files = false, line = null) {
         try {
             if (hasPath(p)) {
                 // Files owns the interactive GVfs TLS and authentication dialogs.
@@ -365,7 +403,7 @@ export default class QuackConnect extends Extension {
                 if (this.settings !== settings) return;
             } else {
                 const settings = this.settings;
-                const argv = this.terminalCommand(p);
+                const argv = this.terminalCommand(p, line);
                 if (settings.get_boolean('ddterm')) {
                     // ddterm 64 crashes ("notebook is null") when asked to run a command before
                     // its window exists, and still exits successfully. Show the window first.
