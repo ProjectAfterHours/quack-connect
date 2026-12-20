@@ -19,6 +19,7 @@ Private notes (lab hosts, user preferences, history) are in `CLAUDE.local.md`, w
 - `prefs.js` + `prefs/`: editor, extras (browser, project dialog, import/export), backup, csv, lines (Console Lines page) and router (IOS terminal-server sessions, parsers, Identify probe).
 - `askpass.js`: SSH_ASKPASS for router actions; prints the password Preferences or `line.js` put in that ssh process's environment.
 - `secrets.js`: GNOME Keyring (libsecret) items for terminal-server logins: router password, default and per-line device logins. Never in settings or backups.
+- `console.js`: the Quack console window (GTK 4, libadwaita, VTE 3.91) for a console line: Break button, Reconnect, Clear Line. Runs `line.js` inside; exits 3 when VTE for GTK 4 is missing and the user picks their terminal.
 - `line.js`: opens a console line; feeds the saved router password to ssh, answers the device login prompt once, then only copies bytes.
 - `tests/`: model, csv, console, session, backup.
 - Protocols all go through GVfs: `sftp`, `davs`/`dav`, `ftp`, `ftps` (explicit, 21), `ftpis` (implicit, 990), `smb` (path starts with the share; FUSE folder `smb-share:`). S3 was deliberately parked (would need rclone + GNOME Keyring).

@@ -13,7 +13,7 @@ trap 'rm -rf "$temp"' EXIT
 glib-compile-schemas --targetdir="$temp" schemas
 GSETTINGS_SCHEMA_DIR="$temp" GSETTINGS_BACKEND=memory gjs -m tests/backup.js
 # Runtime files only. The schema ships as XML; GNOME Shell compiles it on install.
-zip -q "$temp/package.zip" metadata.json extension.js model.js alerts.js session.js askpass.js secrets.js line.js prefs.js \
+zip -q "$temp/package.zip" metadata.json extension.js model.js alerts.js session.js askpass.js secrets.js line.js console.js prefs.js \
     prefs/editor.js prefs/extras.js prefs/backup.js prefs/csv.js prefs/lines.js prefs/router.js \
     stylesheet.css quack.wav Quack-Template.csv Quack-Test.csv \
     quack-panel-symbolic.svg project-link-symbolic.svg \

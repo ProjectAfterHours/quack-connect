@@ -380,6 +380,46 @@ export default class QuackConnect extends Extension {
         return [...launcher, gjs, '-m', watcher, Gio.DBus.session.get_unique_name(), p.id, ...sshArgs];
     }
 
+    async openTerminal(p, line = null) {
+        const settings = this.settings;
+        const argv = this.terminalCommand(p, line);
+        if (settings.get_boolean('ddterm')) {
+            // ddterm 64 crashes ("notebook is null") when asked to run a command before
+            // its window exists, and still exits successfully. Show the window first.
+            const request = new Gio.Cancellable();
+            this.terminalRequest = request;
+            try {
+                const show = Gio.Subprocess.new([argv[0]], Gio.SubprocessFlags.NONE);
+                await call(show, 'wait_check', request);
+            } catch (e) {
+                if (request.is_cancelled()) return;
+                throw e;
+            } finally {
+                if (this.terminalRequest === request) this.terminalRequest = null;
+            }
+            if (this.settings !== settings) return;
+        }
+        GLib.spawn_async(GLib.get_home_dir(), argv, null, GLib.SpawnFlags.SEARCH_PATH, null);
+    }
+
+    // A console line opens in the Quack console (console.js) with its Break button. Without VTE
+    // for GTK 4 it says which package to install, and exits with status 3 if you chose your
+    // terminal instead. Returns false without gjs.
+    openConsole(p, line) {
+        const gjs = GLib.find_program_in_path('gjs');
+        if (!gjs) return false;
+        const child = Gio.Subprocess.new([gjs, '-m', this.dir.get_child('console.js').get_path(),
+            JSON.stringify({profile: p, line, title: line.name || line.detected})], Gio.SubprocessFlags.NONE);
+        child.wait_async(null, (_child, result) => {
+            child.wait_finish(result);
+            if (this.settings && child.get_if_exited() && child.get_exit_status() === 3) {
+                this.openTerminal(p, line).catch(() => Main.notify('Quack Connect',
+                    'Could not launch. Check your terminal choice and OpenSSH installation.'));
+            }
+        });
+        return true;
+    }
+
     async launch(p, files = false, line = null) {
         try {
             if (hasPath(p)) {
@@ -425,26 +465,8 @@ export default class QuackConnect extends Extension {
                     if (this.fileRequest === request) this.fileRequest = null;
                 }
                 if (this.settings !== settings) return;
-            } else {
-                const settings = this.settings;
-                const argv = this.terminalCommand(p, line);
-                if (settings.get_boolean('ddterm')) {
-                    // ddterm 64 crashes ("notebook is null") when asked to run a command before
-                    // its window exists, and still exits successfully. Show the window first.
-                    const request = new Gio.Cancellable();
-                    this.terminalRequest = request;
-                    try {
-                        const show = Gio.Subprocess.new([argv[0]], Gio.SubprocessFlags.NONE);
-                        await call(show, 'wait_check', request);
-                    } catch (e) {
-                        if (request.is_cancelled()) return;
-                        throw e;
-                    } finally {
-                        if (this.terminalRequest === request) this.terminalRequest = null;
-                    }
-                    if (this.settings !== settings) return;
-                }
-                GLib.spawn_async(GLib.get_home_dir(), argv, null, GLib.SpawnFlags.SEARCH_PATH, null);
+            } else if (!line || !this.openConsole(p, line)) {
+                await this.openTerminal(p, line);
             }
             if (this.settings.get_boolean('remember'))
                 this.settings.set_strv('recent', [p.id, ...this.settings.get_strv('recent')

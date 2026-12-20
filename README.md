@@ -65,9 +65,12 @@ A Cisco IOS router with an async serial module (for example a NIM-16A or NIM-24A
    - **Identify Devices** connects to each set-up line that is not in use and reads the attached device's prompt, such as `c1300x-lab#`. It listens first and sends a single Enter only to a silent line. It leaves devices in ROMMON, a bootloader, starting up, a setup dialog or at `--More--` alone. A Linux-style prompt such as `firepower login:` gives the name without logging in. Devices at their own login prompt are answered with the saved device login (below). Only if some still sit at a login prompt does Quack ask for a device login; it then logs in to just those devices once, reads the prompt and sends `exit`. Skip it to leave them as **Asks for a login**. Names it finds for unnamed lines are written to the router as `location <name>` after you confirm. A named line whose device answers with a different name shows "answers as …". Lines that need you, such as **Asks for a login**, **Login refused**, **Wrong speed** or **Failed**, are listed at the end.
    - The pencil renames a line (`location`) and can give the line its own device login, for a device whose login differs from the default. **Test Login** checks a login before you save it: Quack opens the line, logs in, reads the prompt, sends `exit` and shows the result, such as **Logged in** or **Login refused**. It leaves a line that is in use alone. With the username empty it tests the default device login. The clear button runs `clear line` on a line that is in use.
    - **Logins** shows what is saved in GNOME Keyring: the router password and the **Default Device Login**, each with **Forget**.
-4. Named lines appear in the menu right under their router: at the top level the router row expands to show them, and inside a group they follow the router as indented rows. Searching finds them by name or port. Select one to open its console in your terminal with `ssh -e none -l username:line router`.
+4. Named lines appear in the menu right under their router: at the top level the router row expands to show them, and inside a group they follow the router as indented rows. Searching finds them by name or port. Select one to open it in the **Quack console**, a window with a terminal running `ssh -e none -l username:line router`:
+   - **Break** sends a break, for example to reach ROMMON during a reload.
+   - The menu has **Reconnect** and **Clear Line…** (runs `clear line` on the router, for a line someone left connected). When the session ends, a banner offers **Reconnect**.
+   - The console needs VTE for GTK 4 (`gir1.2-vte-3.91` on Debian and Ubuntu, `vte291-gtk4` on Fedora, `vte4` on Arch). Without it, Quack says which package to install and offers to open the line in your terminal instead.
 
-To send a break, for example to reach ROMMON during a reload, press Enter, then type `~break`. The router turns that into a real BREAK on the line. IOS ignores OpenSSH's own `~B`, so Quack turns off OpenSSH's `~` shortcuts for console lines.
+In a terminal, send a break by pressing Enter, then typing `~break`; the Break button does the same. The router turns that into a real BREAK on the line. IOS ignores OpenSSH's own `~B`, so Quack turns off OpenSSH's `~` shortcuts for console lines.
 
 Every configuration change shows the exact commands before it is sent. Quack shows line speeds but does not change them yet.
 
@@ -92,7 +95,7 @@ Playback requires gst-play-1.0 and an appropriate GStreamer decoder. The bundled
 
 ## Requirements and installation
 
-Use GNOME Shell 50, GTK 4, libadwaita, OpenSSH at /usr/bin/ssh, and GNOME Terminal or the user-installed ddterm extension. The default terminal is GNOME Terminal. The optional ddterm launcher expects the standard ddterm@amezin.github.com user extension directory.
+Use GNOME Shell 50, GTK 4, libadwaita, OpenSSH at /usr/bin/ssh, and GNOME Terminal or the user-installed ddterm extension. The console for terminal-server lines also uses VTE for GTK 4 (optional). The default terminal is GNOME Terminal. The optional ddterm launcher expects the standard ddterm@amezin.github.com user extension directory.
 
 Download `quack-connect@projectafterhours.github.io.shell-extension.zip` from the [latest release](https://github.com/ProjectAfterHours/quack-connect/releases/latest). Optionally download `SHA256SUMS` next to it and check the file with `sha256sum -c SHA256SUMS`. Then install it from the download folder.
 
